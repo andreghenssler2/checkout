@@ -1,0 +1,41 @@
+Options -Indexes
+
+# Impede indexação de qualquer recurso deste domínio.
+# O robots.txt também bloqueia o rastreamento, enquanto este cabeçalho
+# sinaliza explicitamente que páginas, PDFs, imagens e demais recursos
+# não devem aparecer nos resultados de busca.
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+</IfModule>
+
+RewriteEngine On
+
+# HTTPS obrigatório em produção.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+RewriteRule ^ofertas-anteriores/?$ ofertas-anteriores.php [L,QSA,NC]
+RewriteRule ^privacidade/?$ privacidade.php [L,QSA,NC]
+RewriteRule ^prestacao/([a-z0-9-]+)/?$ prestacao.php?slug=$1 [L,QSA,NC]
+RewriteRule ^palpites/historico/?$ palpites-historico.php [L,QSA,NC]
+RewriteRule ^minha-conta/?$ minha-conta/index.php [L,QSA,NC]
+RewriteRule ^minha-conta/painel/?$ minha-conta/painel.php [L,QSA,NC]
+RewriteRule ^minha-conta/logout/?$ minha-conta/logout.php [L,QSA,NC]
+RewriteRule ^recorrencia/([a-f0-9]{48})/?$ recorrencia.php?token=$1 [L,QSA,NC]
+RewriteRule ^s/([A-Za-z0-9]{4,16})/?$ link.php?codigo=$1 [L,QSA]
+RewriteRule ^oferta/([a-z0-9-]+)/?$ oferta.php?slug=$1 [L,QSA,NC]
+RewriteRule ^palpite/([a-z0-9-]+)/?$ palpite.php?slug=$1 [L,QSA,NC]
+RewriteRule ^pagamento/([A-Za-z0-9_-]+)/?$ pagamento.php?codigo=$1 [L,QSA,NC]
+RewriteRule ^comprovante/([A-Za-z0-9_-]+)/?$ comprovante.php?token=$1 [L,QSA,NC]
+
+<FilesMatch "(^\.|composer\.(json|lock)$|README\.md$)">
+    Require all denied
+</FilesMatch>
+
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “ea-php85” package as the default “PHP” programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php85___lsphp .php .php8 .phtml
+</IfModule>
+# php -- END cPanel-generated handler, do not edit

@@ -1,0 +1,7 @@
+[13-Aug-2026 19:10:12 America/Sao_Paulo] Falha ao aplicar modelo de e-mail: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'ieclbp28_teste.email_modelos' doesn't exist
+[13-Aug-2026 19:10:24 America/Sao_Paulo] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'ieclbp28_teste.pagamentos_rateios' doesn't exist in /home1/ieclbp28/checkout/src/DonorPortalService.php:220
+Stack trace:
+#0 /home1/ieclbp28/checkout/src/DonorPortalService.php(220): PDO->prepare('SELECT\n        ...')
+#1 /home1/ieclbp28/checkout/minha-conta/painel.php(50): DonorPortalService::payments()
+#2 {main}
+  thrown in /home1/ieclbp28/checkout/src/DonorPortalService.php on line 220

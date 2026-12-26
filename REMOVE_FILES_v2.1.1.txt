@@ -1,0 +1,12 @@
+Checkout v2.1.1 - arquivos removidos
+
+Se a v2.1.0 chegou a ser enviada ao servidor, exclua estes arquivos/pastas:
+
+- carrinho/ (pasta completa)
+- processar-carrinho.php
+- src/CartService.php
+
+A migration v2.1.1 remove também a tabela pagamentos_rateios, caso ela exista.
+
+Se você está atualizando diretamente da v2.0.0 para a v2.1.1,
+esses arquivos nunca serão criados.

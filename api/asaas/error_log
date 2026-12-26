@@ -1,0 +1,12 @@
+[12-Sep-2026 10:47:26 America/Sao_Paulo] Webhook Asaas Checkout: SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 10:47:58 America/Sao_Paulo] Webhook Asaas Checkout: SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 10:48:58 America/Sao_Paulo] Webhook Asaas Checkout: SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 10:52:28 America/Sao_Paulo] Webhook Asaas Checkout: SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 10:57:28 America/Sao_Paulo] Webhook Asaas Checkout: SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 11:07:28 America/Sao_Paulo] Webhook Asaas - evento persistido com erro evt_05b708f961d739ea7eba7e4db318f621&19696262 / PAYMENT_CREATED: PDOException [HY093] SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 11:07:28 America/Sao_Paulo] Webhook Asaas - evento persistido com erro evt_05b708f961d739ea7eba7e4db318f621&19696274 / PAYMENT_CREATED: PDOException [HY093] SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 11:07:28 America/Sao_Paulo] Webhook Asaas - evento persistido com erro evt_05b708f961d739ea7eba7e4db318f621&19696326 / PAYMENT_CREATED: PDOException [HY093] SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 11:07:28 America/Sao_Paulo] Webhook Asaas - evento persistido com erro evt_05b708f961d739ea7eba7e4db318f621&19696420 / PAYMENT_CREATED: PDOException [HY093] SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 11:07:28 America/Sao_Paulo] Webhook Asaas - evento persistido com erro evt_05b708f961d739ea7eba7e4db318f621&19696450 / PAYMENT_CREATED: PDOException [HY093] SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 11:08:58 America/Sao_Paulo] Webhook Asaas - evento persistido com erro evt_05b708f961d739ea7eba7e4db318f621&19696537 / PAYMENT_CREATED: PDOException [HY093] SQLSTATE[HY093]: Invalid parameter number
+[12-Sep-2026 11:11:35 America/Sao_Paulo] Webhook Asaas - evento persistido com erro evt_d26e303b238e509335ac9ba210e51b0f&19696547 / PAYMENT_RECEIVED: PDOException [HY093] SQLSTATE[HY093]: Invalid parameter number
