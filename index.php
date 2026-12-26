@@ -24,40 +24,36 @@ $monthNames = [
 
 $currentMonthName = $monthNames[$currentMonth];
 
-$monthOffers = OfertaRepository::activeForMonth(
-    $currentYear,
-    $currentMonth,
-    4
-);
+$monthOffers = OfertaRepository::activeForMonth($currentYear, $currentMonth);
 
-$monthOfferIds = array_map(
-    static fn (array $offer): int =>
-        (int)$offer['idOferta'],
-    $monthOffers
-);
+// A primeira data de hoje em diante ganha destaque. Se todas já
+// passaram, mantemos em destaque a mais recente ainda disponível.
+if ($monthOffers) {
+    $today = $now->format('Y-m-d');
+    $highlight = array_key_last($monthOffers);
 
-$upcomingOffers = OfertaRepository::upcomingAfterMonth(
-    $currentYear,
-    $currentMonth,
-    $monthOfferIds,
-    4
-);
+    foreach ($monthOffers as $index => $offer) {
+        if ($offer['data_inicio'] >= $today) {
+            $highlight = $index;
+            break;
+        }
+    }
 
-$upcomingOfferIds = array_map(
-    static fn (array $offer): int =>
-        (int)$offer['idOferta'],
-    $upcomingOffers
-);
+    if ($highlight !== 0) {
+        $featured = $monthOffers[$highlight];
+        array_splice($monthOffers, $highlight, 1);
+        array_unshift($monthOffers, $featured);
+    }
+}
 
-$previousOffers = OfertaRepository::previousOffers(
-    $currentYear,
-    $currentMonth,
-    array_merge(
-        $monthOfferIds,
-        $upcomingOfferIds
-    ),
-    6
-);
+// Os três intervalos de início não se sobrepõem.
+$upcomingOffers = OfertaRepository::upcomingAfterMonth($currentYear, $currentMonth);
+$previousOffers = OfertaRepository::previousOffers($currentYear, $currentMonth, limit: 6);
+
+$weekdays = [
+    'Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira',
+    'Quinta-feira', 'Sexta-feira', 'Sábado',
+];
 
 function offerPeriodLabel(array $offer): string
 {
@@ -113,13 +109,13 @@ function offerPeriodLabel(array $offer): string
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.2.5"
     >
 
     <?= AnalyticsService::renderHead() ?>
 </head>
 
-<body class="bg">
+<body class="bg offers-home">
 <header class="public-head">
     <div class="public-brand">
         <strong>
@@ -133,116 +129,115 @@ function offerPeriodLabel(array $offer): string
         class="public-account-link"
         href="<?= APP_URL ?>/minha-conta/"
     >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
+        </svg>
         Minha conta
     </a>
 </header>
 
 <main class="public-container home-offers-page">
     <?php if ($monthOffers): ?>
-        <section class="home-month-section">
-            <div class="home-section-heading">
+        <section class="home-month-section" aria-labelledby="month-heading">
+            <div class="home-section-heading home-month-heading">
                 <div>
-                    <span class="content-type-badge">
-                        Ofertas do mês
-                    </span>
-
-                    <h1>
+                    <span class="home-month-label">Ofertas do mês</span>
+                    <h1 id="month-heading">
                         <?= Support::e($currentMonthName) ?>
                         <span><?= $currentYear ?></span>
                     </h1>
-
-                    <p>
-                        Confira as ofertas com início neste mês.
-                    </p>
                 </div>
+                <span class="home-month-count">
+                    <?= count($monthOffers) === 1 ? '1 oferta' : count($monthOffers) . ' ofertas' ?>
+                </span>
             </div>
 
             <div class="home-featured-offers">
-                <?php foreach ($monthOffers as $offer): ?>
-                    <article class="home-featured-card">
-                        <a
-                            class="home-featured-image"
-                            href="<?= APP_URL ?>/oferta/<?= Support::e(
-                                $offer['slug']
-                            ) ?>"
-                        >
+                <?php foreach ($monthOffers as $index => $offer): ?>
+                    <?php
+                    $id = (int)$offer['idOferta'];
+                    $category = OfertaRepository::categoryLabel($offer['categoria'] ?? 'Local');
+                    $date = new DateTimeImmutable($offer['data_inicio']);
+                    $weekday = $weekdays[$date->format('w')];
+                    $description = trim((string)($offer['descricao'] ?? ''));
+                    ?>
+                    <article class="home-featured-card<?= $index === 0 ? ' is-current' : '' ?>">
+                        <?php if ($index === 0): ?>
+                            <span class="home-current-label">Oferta atual</span>
+                        <?php endif; ?>
+
+                        <div class="home-featured-image">
                             <?php if (!empty($offer['imagem'])): ?>
                                 <img
-                                    src="<?= APP_URL ?>/<?= Support::e(
-                                        $offer['imagem']
-                                    ) ?>"
-                                    alt="<?= Support::e(
-                                        $offer['titulo']
-                                    ) ?>"
+                                    src="<?= APP_URL ?>/<?= Support::e($offer['imagem']) ?>"
+                                    alt="<?= Support::e($offer['titulo']) ?>"
+                                    loading="<?= $index < 4 ? 'eager' : 'lazy' ?>"
                                 >
                             <?php else: ?>
-                                <div class="home-offer-placeholder">
-                                    <span>
-                                        <?= Support::e(
-                                            OfertaRepository::categoryLabel(
-                                                $offer['categoria']
-                                                ?? 'Local'
-                                            )
-                                        ) ?>
-                                    </span>
+                                <div class="home-offer-art" data-category="<?= Support::e($category) ?>">
+                                    <strong><?= $date->format('d/m/Y') ?></strong>
+                                    <span><?= $weekday ?></span>
+                                    <b>Oferta <?= Support::e($category) ?></b>
+                                    <svg width="32" height="36" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path d="M16 1v31M6 11h20M2 35q14-8 28 0"/>
+                                    </svg>
                                 </div>
                             <?php endif; ?>
-                        </a>
+                        </div>
 
                         <div class="home-featured-body">
-                            <span class="content-type-badge">
-                                Oferta
-                                <?= Support::e(
-                                    OfertaRepository::categoryLabel(
-                                        $offer['categoria']
-                                        ?? 'Local'
-                                    )
-                                ) ?>
-                            </span>
-
-                            <h2>
-                                <a
-                                    href="<?= APP_URL ?>/oferta/<?= Support::e(
-                                        $offer['slug']
-                                    ) ?>"
-                                >
-                                    <?= Support::e($offer['titulo']) ?>
-                                </a>
-                            </h2>
-
-                            <p class="home-offer-period">
-                                <?= Support::e(
-                                    offerPeriodLabel($offer)
-                                ) ?>
-                            </p>
-
-                            <p class="home-offer-description">
-                                <?= Support::e(
-                                    mb_strimwidth(
-                                        strip_tags(
-                                            (string)$offer['descricao']
-                                        ),
-                                        0,
-                                        125,
-                                        '…'
-                                    )
-                                ) ?>
-                            </p>
-
-                            <a
-                                class="btn primary"
-                                href="<?= APP_URL ?>/oferta/<?= Support::e(
-                                    $offer['slug']
-                                ) ?>"
-                            >
-                                Ver oferta
-                            </a>
+                            <h2 id="offer-title-<?= $id ?>"><?= Support::e($offer['titulo']) ?></h2>
+                            <details class="home-offer-details">
+                                <summary aria-describedby="offer-title-<?= $id ?>">
+                                    <span>
+                                        Ver detalhes
+                                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                            <path d="M2 10h15m-6-6 6 6-6 6"/>
+                                        </svg>
+                                    </span>
+                                    <time datetime="<?= $date->format('Y-m-d') ?>">
+                                        <?= $date->format('d/m/Y') ?>
+                                    </time>
+                                </summary>
+                                <div class="home-offer-info">
+                                    <span class="home-offer-category">
+                                        <?= $weekday ?>, <?= $date->format('d/m/Y') ?>
+                                    </span>
+                                    <?php if (strcasecmp(trim($offer['titulo']), 'Oferta ' . $category) !== 0): ?>
+                                        <p class="home-offer-period">Oferta <?= Support::e($category) ?></p>
+                                    <?php endif; ?>
+                                    <?php if (!empty($offer['data_fim'])): ?>
+                                        <p class="home-offer-period">
+                                            Disponível até <?= date('d/m/Y \à\s H:i', strtotime($offer['data_fim'])) ?>
+                                        </p>
+                                    <?php endif; ?>
+                                    <?php if ($description !== ''): ?>
+                                        <p class="home-offer-text"><?= Support::e($description) ?></p>
+                                    <?php endif; ?>
+                                    <a class="btn primary" href="<?= APP_URL ?>/oferta/<?= Support::e($offer['slug']) ?>">
+                                        Ver oferta
+                                    </a>
+                                </div>
+                            </details>
                         </div>
                     </article>
                 <?php endforeach; ?>
             </div>
+
+            <dialog class="home-offer-dialog" aria-labelledby="home-dialog-title">
+                <form method="dialog">
+                    <button type="submit" aria-label="Fechar detalhes" autofocus>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="m6 6 12 12M6 18 18 6"/>
+                        </svg>
+                    </button>
+                </form>
+                <div class="home-dialog-content"></div>
+            </dialog>
+            <script src="<?= APP_URL ?>/assets/js/ofertas-mes.js?v=2.2.2" defer></script>
         </section>
-    <?php else: ?>
+    <?php elseif ($upcomingOffers || $previousOffers): ?>
         <section class="home-month-empty">
             <span class="content-type-badge">
                 <?= Support::e($currentMonthName) ?>
@@ -251,9 +246,11 @@ function offerPeriodLabel(array $offer): string
 
             <h1>Nenhuma oferta com início neste mês</h1>
 
-            <p>
-                Confira abaixo as próximas campanhas já programadas.
-            </p>
+            <?php if ($upcomingOffers): ?>
+                <p>Confira abaixo as próximas campanhas já programadas.</p>
+            <?php else: ?>
+                <p>Confira abaixo as ofertas anteriores.</p>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
 
@@ -268,7 +265,7 @@ function offerPeriodLabel(array $offer): string
                     <h2>Próximas ofertas</h2>
 
                     <p>
-                        As 4 próximas campanhas programadas.
+                        Campanhas programadas para os próximos meses.
                     </p>
                 </div>
             </div>

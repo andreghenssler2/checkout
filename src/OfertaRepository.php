@@ -16,41 +16,39 @@ final class OfertaRepository
         return self::CATEGORIES;
     }
 
+    /** Aplica as mesmas regras na grade, no histórico e nos links diretos. */
+    private static function visibility(bool $history = false): string
+    {
+        if (!PublicationService::hasColumn('ofertas', 'ativo')) {
+            throw new RuntimeException('Não foi possível verificar a estrutura da tabela de ofertas.');
+        }
 
-    /**
-     * Retorna até $limit Ofertas que estão abertas em algum momento
-     * do mês informado.
-     */
-    public static function activeForMonth(
-        int $year,
-        int $month,
-        int $limit = 4
-    ): array {
-        $limit = max(1, min(20, $limit));
+        if (!PublicationService::hasColumn('ofertas', 'status_publicacao')) {
+            return 'ativo=1';
+        }
 
-        $monthStart = sprintf(
-            '%04d-%02d-01 00:00:00',
-            $year,
-            $month
-        );
+        PublicationService::syncDue();
 
-        $nextMonth = (new DateTimeImmutable($monthStart))
+        return $history
+            ? "ativo=1 AND status_publicacao IN ('Publicado','Encerrado')"
+            : "ativo=1 AND status_publicacao='Publicado'";
+    }
+
+    private static function nextMonthStart(int $year, int $month): string
+    {
+        return (new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month)))
             ->modify('first day of next month')
             ->format('Y-m-d H:i:s');
+    }
 
-        /*
-         * "Ofertas do mês" significa: a data inicial pertence ao mês
-         * corrente, mesmo que o dia de início já tenha passado.
-         *
-         * Ex.: em 11/08 uma Oferta iniciada em 08/08 continua em
-         * "Agosto", e não vai para "Ofertas anteriores".
-         *
-         * Ofertas já encerradas continuam fora do index.
-         */
+    /** Todas as ofertas disponíveis cuja data inicial pertence ao mês. */
+    public static function activeForMonth(int $year, int $month): array
+    {
+        $visibility = self::visibility();
         $stmt = Database::connection()->prepare(
             "SELECT o.*
              FROM ofertas o
-             WHERE o.ativo=1
+             WHERE {$visibility}
                AND o.data_inicio IS NOT NULL
                AND o.data_inicio >= :inicioMes
                AND o.data_inicio < :proximoMes
@@ -58,13 +56,12 @@ final class OfertaRepository
                     o.data_fim IS NULL
                     OR o.data_fim > NOW()
                )
-             ORDER BY o.data_inicio ASC,o.idOferta ASC
-             LIMIT {$limit}"
+             ORDER BY o.data_inicio ASC,o.idOferta ASC"
         );
 
         $stmt->execute([
-            ':inicioMes' => $monthStart,
-            ':proximoMes' => $nextMonth,
+            ':inicioMes' => sprintf('%04d-%02d-01 00:00:00', $year, $month),
+            ':proximoMes' => self::nextMonthStart($year, $month),
         ]);
 
         return $stmt->fetchAll();
@@ -82,28 +79,15 @@ final class OfertaRepository
     ): array {
         $limit = max(1, min(50, $limit));
 
-        $monthStart = sprintf(
-            '%04d-%02d-01 00:00:00',
-            $year,
-            $month
-        );
-
-        /*
-         * A seção "Próximas ofertas" mostra tudo que ainda vai começar
-         * a partir de agora e que não entrou entre as quatro Ofertas do mês.
-         *
-         * Isso inclui:
-         * - ofertas restantes do próprio mês;
-         * - ofertas dos meses seguintes.
-         */
         $conditions = [
-            'o.ativo=1',
-            'o.data_inicio IS NOT NULL',
-            'o.data_inicio >= NOW()',
+            self::visibility(),
+            'o.data_inicio >= :proximoMes',
             '(o.data_fim IS NULL OR o.data_fim > NOW())',
         ];
 
-        $params = [];
+        $params = [
+            ':proximoMes' => self::nextMonthStart($year, $month),
+        ];
 
         $ids = array_values(
             array_unique(
@@ -157,7 +141,7 @@ final class OfertaRepository
         $limit = max(1, min(50, $limit));
 
         $conditions = [
-            'o.ativo=1',
+            self::visibility(),
             '(o.data_inicio IS NULL OR o.data_inicio <= NOW())',
             '(o.data_fim IS NULL OR o.data_fim > NOW())',
         ];
@@ -244,7 +228,7 @@ final class OfertaRepository
          * Como em todo o index, ofertas já encerradas ficam ocultas.
          */
         $conditions = [
-            'o.ativo=1',
+            self::visibility(),
             'o.data_inicio IS NOT NULL',
             'o.data_inicio < :inicioMes',
             '(o.data_fim IS NULL OR o.data_fim > NOW())',
@@ -301,10 +285,11 @@ final class OfertaRepository
      */
     public static function previousYears(): array
     {
+        $visibility = self::visibility(true);
         $stmt = Database::connection()->query(
             "SELECT DISTINCT YEAR(data_inicio) AS ano
              FROM ofertas
-             WHERE ativo=1
+             WHERE {$visibility}
                AND data_inicio IS NOT NULL
                AND data_inicio < DATE_FORMAT(NOW(),'%Y-%m-01 00:00:00')
              ORDER BY ano DESC"
@@ -348,7 +333,7 @@ final class OfertaRepository
         $perPage = max(4, min(48, $perPage));
 
         $conditions = [
-            'o.ativo=1',
+            self::visibility(true),
             'o.data_inicio IS NOT NULL',
             'o.data_inicio < :inicioMes',
         ];
@@ -439,13 +424,14 @@ final class OfertaRepository
          * Uma Oferta ativa pode receber doações antes da data inicial.
          * Somente data_fim encerra o recebimento.
          */
+        $visibility = self::visibility();
         $sql = "SELECT o.*,
                     (SELECT MIN(valor)
                      FROM ofertas_valores v
                      WHERE v.idOferta=o.idOferta
                        AND v.ativo=1) AS menorValor
                 FROM ofertas o
-                WHERE o.ativo=1
+                WHERE {$visibility}
                   AND (o.data_fim IS NULL OR o.data_fim > NOW())
                 ORDER BY o.criadoEm DESC";
 
@@ -507,8 +493,9 @@ final class OfertaRepository
              * data_inicio não bloqueia o acesso público.
              * Ela serve para classificar a Oferta no index.
              */
+            $visibility = self::visibility();
             $sql .= "
-                AND ativo=1
+                AND {$visibility}
                 AND (
                     data_fim IS NULL
                     OR data_fim > NOW()
@@ -629,14 +616,61 @@ public static function amountRaised(
             ':boleto_ativo'=>!empty($d['boleto_ativo'])?1:0,
             ':ativo'=>!empty($d['ativo'])?1:0,
         ];
+
+        // Formulários antigos não têm controles de publicação. Ao editar,
+        // mantenha o estado gravado se o formulário não enviou esses campos.
+        if (array_key_exists('status_publicacao', $d)) {
+            [$status, $publishAt, $closeAt] = PublicationService::normalize(
+                (string)$d['status_publicacao'],
+                $d['publicar_em'] ?? null,
+                $d['encerrar_em'] ?? null
+            );
+            $hasStatus = PublicationService::hasColumn('ofertas', 'status_publicacao');
+            $hasPublish = PublicationService::hasColumn('ofertas', 'publicar_em');
+            $hasClose = PublicationService::hasColumn('ofertas', 'encerrar_em');
+
+            if (($publishAt !== null && (!$hasStatus || !$hasPublish))
+                || ($closeAt !== null && (!$hasStatus || !$hasClose))) {
+                throw new InvalidArgumentException(
+                    'O banco desta instalação não permite agendar a publicação ou o encerramento.'
+                );
+            }
+
+            if ($hasStatus) {
+                $params[':status_publicacao'] = $status;
+                if ($hasPublish) {
+                    $params[':publicar_em'] = $publishAt;
+                }
+                if ($hasClose) {
+                    $params[':encerrar_em'] = $closeAt;
+                }
+            } elseif ($status !== 'Publicado') {
+                // Uma cópia em rascunho nunca deve ficar visível por acidente.
+                $params[':ativo'] = 0;
+            }
+        }
+
         if (!$params[':pix_ativo'] && !$params[':cartao_ativo'] && !$params[':boleto_ativo']) throw new InvalidArgumentException('Habilite PIX, Cartão de Crédito e/ou Boleto.');
+        // Apenas as chaves definidas acima entram no SQL. Todos os valores
+        // recebidos do formulário continuam vinculados pelo PDO.
+        $keys = array_keys($params);
+        $columns = array_map(static fn (string $key): string => substr($key, 1), $keys);
         $db->beginTransaction();
         try {
-            if ($id>0) {
-                $params[':id']=$id;
-                $db->prepare('UPDATE ofertas SET titulo=:titulo,slug=:slug,categoria=:categoria,descricao=:descricao,imagem=:imagem,data_inicio=:data_inicio,data_fim=:data_fim,valor_minimo=:valor_minimo,meta_arrecadacao=:meta_arrecadacao,meta_publica=:meta_publica,prestacao_publica=:prestacao_publica,prestacao_titulo=:prestacao_titulo,prestacao_texto=:prestacao_texto,prestacao_valor=:prestacao_valor,prestacao_publicada_em=:prestacao_publicada_em,permitir_valor_livre=:permitir_valor_livre,permitir_anonimo=:permitir_anonimo,recorrencia_ativa=:recorrencia_ativa,parcelas_maximas=:parcelas_maximas,pix_ativo=:pix_ativo,cartao_ativo=:cartao_ativo,boleto_ativo=:boleto_ativo,ativo=:ativo WHERE idOferta=:id')->execute($params);
+            if ($id > 0) {
+                $assignments = array_map(
+                    static fn (string $name): string => $name . '=:' . $name,
+                    $columns
+                );
+                $params[':id'] = $id;
+                $db->prepare(
+                    'UPDATE ofertas SET ' . implode(',', $assignments) . ' WHERE idOferta=:id'
+                )->execute($params);
             } else {
-                $db->prepare('INSERT INTO ofertas (titulo,slug,categoria,descricao,imagem,data_inicio,data_fim,valor_minimo,meta_arrecadacao,meta_publica,prestacao_publica,prestacao_titulo,prestacao_texto,prestacao_valor,prestacao_publicada_em,permitir_valor_livre,permitir_anonimo,recorrencia_ativa,parcelas_maximas,pix_ativo,cartao_ativo,boleto_ativo,ativo) VALUES (:titulo,:slug,:categoria,:descricao,:imagem,:data_inicio,:data_fim,:valor_minimo,:meta_arrecadacao,:meta_publica,:prestacao_publica,:prestacao_titulo,:prestacao_texto,:prestacao_valor,:prestacao_publicada_em,:permitir_valor_livre,:permitir_anonimo,:recorrencia_ativa,:parcelas_maximas,:pix_ativo,:cartao_ativo,:boleto_ativo,:ativo)')->execute($params);
+                $db->prepare(
+                    'INSERT INTO ofertas (' . implode(',', $columns) . ') VALUES ('
+                    . implode(',', $keys) . ')'
+                )->execute($params);
                 $id=(int)$db->lastInsertId();
             }
             $db->prepare('DELETE FROM ofertas_valores WHERE idOferta=:id')->execute([':id'=>$id]);
@@ -663,6 +697,48 @@ public static function amountRaised(
             throw $e;
         }
     }
+
+public static function duplicate(int $id): int
+{
+    $source = self::find($id);
+
+    if (!$source) {
+        throw new RuntimeException('Oferta não encontrada.');
+    }
+
+    $values = array_column(
+        self::values($id),
+        'valor'
+    );
+
+    return self::save([
+        'titulo' => 'Cópia de ' . (string)$source['titulo'],
+        'categoria' => $source['categoria'] ?? 'Local',
+        'descricao' => $source['descricao'] ?? '',
+        'imagem' => $source['imagem'] ?? null,
+        'data_inicio' => $source['data_inicio'] ?? null,
+        'data_fim' => $source['data_fim'] ?? null,
+        'valor_minimo' => $source['valor_minimo'] ?? APP_MIN_OFFER,
+        'meta_arrecadacao' => $source['meta_arrecadacao'] ?? null,
+        'meta_publica' => 0,
+        'prestacao_publica' => 0,
+        'prestacao_titulo' => null,
+        'prestacao_texto' => null,
+        'prestacao_valor' => null,
+        'permitir_valor_livre' => !empty($source['permitir_valor_livre']),
+        'permitir_anonimo' => !empty($source['permitir_anonimo']),
+        'recorrencia_ativa' => !empty($source['recorrencia_ativa']),
+        'parcelas_maximas' => $source['parcelas_maximas'] ?? 1,
+        'pix_ativo' => !empty($source['pix_ativo']),
+        'cartao_ativo' => !empty($source['cartao_ativo']),
+        'boleto_ativo' => !empty($source['boleto_ativo']),
+        'ativo' => 1,
+        'status_publicacao' => 'Rascunho',
+        'publicar_em' => null,
+        'encerrar_em' => null,
+        'valores' => $values,
+    ]);
+}
 
     private static function slugExists(string $slug,int $ignore=0): bool
     {

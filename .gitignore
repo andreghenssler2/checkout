@@ -1,0 +1,5 @@
+# Exportação local do banco de dados
+/banco.sql
+
+# Pacotes de atualização locais do checkout
+/checkout-*.zip

@@ -5,7 +5,7 @@ declare(strict_types=1);
 const APP_NAME = 'Checkout IECLB Parobé';
 const APP_URL = 'https://checkout.ieclbparobe.com.br';
 const APP_TIMEZONE = 'America/Sao_Paulo';
-const APP_MIN_OFFER = 10.00;
+const APP_MIN_OFFER = 5.00;
 
 date_default_timezone_set(APP_TIMEZONE);
 
