@@ -131,21 +131,14 @@ final class AvailabilityPage
 
             <?php SiteSettings::renderFavicon(); ?>
 
-            <link rel="stylesheet" href="<?= $e($home) ?>assets/css/app.css?v=2.2.0">
-        </head>
-        <body class="bg unavailable-body">
+            <link rel="stylesheet" href="<?= $e($home) ?>assets/css/app.css?v=2.3.0">
+            <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
+</head>
+        <body class="pl-public bg unavailable-body">
 
-        <header class="public-head">
-            <a href="<?= $e($home) ?>" class="public-brand">
-                <strong>
-                    <?= $e(
-                        SiteSettings::title()
-                    ) ?>
-                </strong>
-            </a>
-        </header>
+        <?php PortalLayout::header(''); ?>
 
-        <main class="unavailable-shell">
+        <main id="conteudo" class="unavailable-shell">
             <section class="unavailable-card unavailable-<?= $e($classe) ?>">
                 <div class="unavailable-visual">
                     <?php if ($imagem !== ''): ?>
@@ -214,13 +207,11 @@ final class AvailabilityPage
                 </div>
             </section>
 
-            <footer class="unavailable-footer">
-                <strong>IECLB Parobé</strong>
-                <span>Checkout seguro para ofertas e participações.</span>
-            </footer>
+            
         </main>
 
-        </body>
+        <?php PortalLayout::footer(); ?>
+</body>
         </html>
         <?php
         exit;

@@ -68,27 +68,16 @@ $recurrences =
     <?php SiteSettings::renderFavicon(); ?>
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
+    <script src="<?= APP_URL ?>/assets/js/tabelas.js?v=2.3.0" defer></script>
 </head>
 
-<body class="bg">
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong><?= Support::e(
-            SiteSettings::title()
-        ) ?></strong>
-    </a>
+<body class="pl-public bg">
+<?php PortalLayout::header('account', true); ?>
 
-    <a
-        class="public-account-link"
-        href="<?= APP_URL ?>/minha-conta/logout.php"
-    >
-        Sair
-    </a>
-</header>
-
-<main class="public-container donor-portal">
+<main id="conteudo" class="public-container donor-portal">
     <?php foreach (Support::flashes() as $flash): ?>
         <div class="alert <?= Support::e(
             $flash['type']
@@ -333,5 +322,6 @@ $recurrences =
         </table>
     </section>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

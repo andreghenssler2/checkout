@@ -4,31 +4,51 @@ require_once dirname(__DIR__, 2) . '/bootstrap.php';
 
 Auth::require();
 
+// Há instalações anteriores ao suporte a rascunhos.
+$canDuplicate = is_callable([PalpiteRepository::class, 'duplicate']);
+
+if ($canDuplicate && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        if (!Support::checkCsrf($_POST['_csrf'] ?? null)) {
+            throw new RuntimeException('Sessão expirada.');
+        }
+
+        if (
+            ($_POST['acao'] ?? '') === 'duplicar'
+            && PublicationService::hasColumn('palpites_eventos', 'status_publicacao')
+        ) {
+            $newId = PalpiteRepository::duplicate(
+                (int)($_POST['idEventoPalpite'] ?? 0)
+            );
+
+            AuditLog::record(
+                'palpite_duplicado',
+                'palpites_eventos',
+                $newId,
+                'Palpite duplicado como rascunho.'
+            );
+
+            Support::flash(
+                'success',
+                'Palpite duplicado. Revise o título, jogo e datas antes de publicar.'
+            );
+
+            Support::redirect(
+                '/admin/palpites/form.php?id=' . $newId
+            );
+        }
+    } catch (Throwable $e) {
+        Support::flash('error', $e->getMessage());
+        Support::redirect('/admin/palpites/');
+    }
+}
+
 $pageTitle = 'Palpites';
 
-$year = trim(
-    (string)($_GET['ano'] ?? '')
+[$selectedYear, $years] = AdminYearFilter::resolve(
+    $_GET['ano'] ?? null,
+    PalpiteRepository::years()
 );
-
-$selectedYear = preg_match('/^\d{4}$/', $year)
-    ? (int)$year
-    : null;
-
-if (
-    $selectedYear !== null
-    && ($selectedYear < 2000 || $selectedYear > 2100)
-) {
-    $selectedYear = null;
-}
-
-$years = PalpiteRepository::years();
-
-if (
-    $selectedYear !== null
-    && !in_array($selectedYear, $years, true)
-) {
-    array_unshift($years, $selectedYear);
-}
 
 $items = PalpiteRepository::all(
     $selectedYear
@@ -58,7 +78,7 @@ require dirname(__DIR__) . '/_header.php';
                 name="ano"
                 onchange="this.form.submit()"
             >
-                <option value="">
+                <option value="" <?= $selectedYear === null ? 'selected' : '' ?>>
                     Todos os anos
                 </option>
 
@@ -78,7 +98,7 @@ require dirname(__DIR__) . '/_header.php';
         <?php if ($selectedYear !== null): ?>
             <a
                 class="btn"
-                href="<?= APP_URL ?>/admin/palpites/"
+                href="<?= APP_URL ?>/admin/palpites/?ano="
             >
                 Limpar filtro
             </a>
@@ -176,13 +196,16 @@ require dirname(__DIR__) . '/_header.php';
 
                 <td>
                     <span
-                        class="badge <?= !empty($item['ativo'])
+                        class="badge <?= (
+                            !empty($item['ativo'])
+                            && ($item['status_publicacao'] ?? 'Publicado') === 'Publicado'
+                        )
                             ? 'paid'
                             : 'muted' ?>"
                     >
-                        <?= !empty($item['ativo'])
-                            ? 'Ativo'
-                            : 'Inativo' ?>
+                        <?= isset($item['status_publicacao'])
+                            ? Support::e($item['status_publicacao'] . (!empty($item['ativo']) ? '' : ' / Inativo'))
+                            : (!empty($item['ativo']) ? 'Ativo' : 'Inativo') ?>
                     </span>
                 </td>
 
@@ -247,6 +270,36 @@ require dirname(__DIR__) . '/_header.php';
                         >
                             Editar
                         </a>
+
+                        <?php if ($canDuplicate && isset($item['status_publicacao'])): ?>
+                            <form
+                                method="post"
+                                class="inline-form"
+                                onsubmit="return confirm('Duplicar este Palpite como rascunho?');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="_csrf"
+                                    value="<?= Support::csrf() ?>"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="acao"
+                                    value="duplicar"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="idEventoPalpite"
+                                    value="<?= (int)$item['idEventoPalpite'] ?>"
+                                >
+                                <button
+                                    class="btn small"
+                                    type="submit"
+                                >
+                                    Duplicar
+                                </button>
+                            </form>
+                        <?php endif; ?>
                     </div>
                 </td>
             </tr>

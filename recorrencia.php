@@ -36,22 +36,15 @@ if (!$recurrence) {
     <?php SiteSettings::renderFavicon(); ?>
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
 
-<body class="bg">
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
-</header>
+<body class="pl-public bg">
+<?php PortalLayout::header(''); ?>
 
-<main class="result-container">
+<main id="conteudo" class="result-container">
     <section class="panel center">
         <span class="badge <?= $recurrence['status'] === 'Ativa'
             ? 'paid'
@@ -116,5 +109,6 @@ if (!$recurrence) {
         </div>
     </section>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

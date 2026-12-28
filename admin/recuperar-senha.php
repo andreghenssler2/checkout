@@ -59,13 +59,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
 
-<body class="bg">
+<body class="bg pl-auth">
 <main class="login-card">
     <div class="panel">
+        <a class="pl-login-brand" href="<?= APP_URL ?>/" aria-label="Voltar ao site"><?= PortalLayout::mark() ?></a>
         <h1>Recuperar senha</h1>
 
         <p>

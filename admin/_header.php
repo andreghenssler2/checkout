@@ -3,7 +3,7 @@ Auth::require();
 $pageTitle = $pageTitle ?? 'Administrador';
 ?>
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="admin-root">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,12 +22,15 @@ $pageTitle = $pageTitle ?? 'Administrador';
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.2.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
     <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/admin-menu.css?v=2.2.7">
     <?php if (!empty($siteSettingsScreen)): ?>
         <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/admin-settings.css?v=2.2.8">
     <?php endif; ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/painel.css?v=2.3.3">
+    <script src="<?= APP_URL ?>/assets/js/tabelas.js?v=2.3.0" defer></script>
 </head>
 
 <body class="admin-body">
@@ -40,7 +43,7 @@ $pageTitle = $pageTitle ?? 'Administrador';
     >
         <div class="sidebar-head">
             <a class="am-brand" href="<?= APP_URL ?>/admin/">
-                <span class="am-mark"><?= AdminMenu::icon('church') ?></span>
+                <span class="am-mark"><?= PortalLayout::mark() ?></span>
                 <span class="am-site">
                     <strong><?= Support::e(SiteSettings::title()) ?></strong>
                     <small>Painel administrativo</small>

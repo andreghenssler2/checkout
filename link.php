@@ -32,28 +32,14 @@ if (!$link) {
         <?php SiteSettings::renderFavicon(); ?>
         <link
             rel="stylesheet"
-            href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+            href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
         >
-    </head>
-    <body class="bg">
-        <header class="public-head">
-            <div class="public-brand">
-                <strong>
-                    <?= Support::e(
-                        SiteSettings::title()
-                    ) ?>
-                </strong>
-            </div>
+        <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
+</head>
+    <body class="pl-public bg">
+        <?php PortalLayout::header(''); ?>
 
-            <a
-                class="public-account-link"
-                href="<?= APP_URL ?>/minha-conta/"
-            >
-                Minha conta
-            </a>
-        </header>
-
-        <main class="public-container">
+        <main id="conteudo" class="public-container">
             <section class="home-empty-state">
                 <span class="content-type-badge">
                     Link curto
@@ -73,7 +59,8 @@ if (!$link) {
                 </a>
             </section>
         </main>
-    </body>
+    <?php PortalLayout::footer(); ?>
+</body>
     </html>
     <?php
     exit;

@@ -115,23 +115,17 @@ $showCode = $message !== ''
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
 
-<body class="bg">
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
-</header>
+<body class="pl-public bg">
+<?php PortalLayout::header('account'); ?>
 
-<main class="portal-login-wrap">
+<main id="conteudo" class="portal-login-wrap">
     <section class="panel portal-login-panel">
+        <div class="pl-auth-art" aria-hidden="true"></div>
         <span class="content-type-badge">
             Área do contribuinte
         </span>
@@ -224,5 +218,6 @@ $showCode = $message !== ''
         </form>
     </section>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

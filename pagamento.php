@@ -49,29 +49,15 @@ $paymentTitle = match ((string)$payment['formaPagamento']) {
 
     <?php SiteSettings::renderFavicon(); ?>
 
-    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5">
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0">
     <?= AnalyticsService::renderHead() ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
-<body class="bg">
+<body class="pl-public bg">
 
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
+<?php PortalLayout::header(''); ?>
 
-    <a
-        class="public-account-link"
-        href="<?= APP_URL ?>/minha-conta/"
-    >
-        Minha conta
-    </a>
-</header>
-
-<main class="result-container">
+<main id="conteudo" class="result-container">
     <div class="panel center">
         <?php foreach (Support::flashes() as $flash): ?>
             <div class="alert <?= Support::e($flash['type']) ?>">
@@ -440,5 +426,6 @@ setInterval(async () => {
 </script>
 <?php endif; ?>
 
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

@@ -39,6 +39,12 @@ final class SiteSettings
         return self::$cache;
     }
 
+    public static function showPredictionsInMenu(): bool
+    {
+        // Nas instalações anteriores à v2.3.1 a coluna ainda pode não existir.
+        return in_array(self::get()['exibir_palpites_menu'] ?? null, [1, '1', true], true);
+    }
+
     public static function configuredOfferMinimum(): ?float
     {
         $stored = self::get()['valor_minimo_ofertas'] ?? null;
@@ -280,7 +286,8 @@ public static function whatsappMessage(): string
         string $description,
         string $transparencyType,
         ?string $favicon = null,
-        bool $changeFavicon = false
+        bool $changeFavicon = false,
+        ?bool $showPredictions = null
     ): void {
         $title = trim($title);
         $description = trim($description);
@@ -331,7 +338,37 @@ public static function whatsappMessage(): string
             $fields .= ', favicon=:f';
             $values[':f'] = $favicon;
         }
+        // Formulários antigos não enviam a preferência. Desativar é explícito.
+        if ($showPredictions !== null) {
+            $hasColumn = array_key_exists('exibir_palpites_menu', self::get());
+            if ($showPredictions && !$hasColumn) {
+                self::installPredictionsMenuColumn();
+            }
+            if ($hasColumn || $showPredictions) {
+                $fields .= ', exibir_palpites_menu=:palpites';
+                $values[':palpites'] = (int)$showPredictions;
+            }
+        }
         self::updateSection($fields, $values);
+    }
+
+    private static function installPredictionsMenuColumn(): void
+    {
+        // Somente na primeira ativação pelo painel, nunca durante a navegação pública.
+        try {
+            Database::connection()->exec(
+                'ALTER TABLE configuracoes_site ADD COLUMN exibir_palpites_menu TINYINT(1) NOT NULL DEFAULT 0'
+            );
+        } catch (PDOException $e) {
+            // Outra requisição pode ter criado a coluna no mesmo instante.
+            if ((int)($e->errorInfo[1] ?? 0) !== 1060) {
+                throw new RuntimeException(
+                    'Não foi possível ativar Palpites. Importe o arquivo '
+                    . 'database/migrations/20261228_menu_palpites_v2.3.1.sql no banco do checkout '
+                    . 'e salve novamente.', 0, $e
+                );
+            }
+        }
     }
 
     public static function saveOfferMinimum(mixed $amount): float

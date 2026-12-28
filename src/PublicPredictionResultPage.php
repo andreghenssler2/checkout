@@ -121,27 +121,17 @@ final class PublicPredictionResultPage
 
             <link
                 rel="stylesheet"
-                href="<?= $e(APP_URL) ?>/assets/css/app.css?v=2.1.5"
+                href="<?= $e(APP_URL) ?>/assets/css/app.css?v=2.3.0"
             >
 
             <?= AnalyticsService::renderHead() ?>
-        </head>
+            <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
+</head>
 
-        <body class="bg">
-        <header class="public-head">
-            <a
-                href="<?= $e(APP_URL) ?>/"
-                class="public-brand"
-            >
-                <strong>
-                    <?= $e(
-                        SiteSettings::title()
-                    ) ?>
-                </strong>
-            </a>
-        </header>
+        <body class="pl-public bg">
+        <?php PortalLayout::header('games'); ?>
 
-        <main class="prediction-result-shell">
+        <main id="conteudo" class="prediction-result-shell">
             <section class="prediction-result-card">
                 <?php if ($image !== ''): ?>
                     <div class="prediction-result-image">
@@ -402,7 +392,8 @@ final class PublicPredictionResultPage
                 </div>
             </section>
         </main>
-        </body>
+        <?php PortalLayout::footer(); ?>
+</body>
         </html>
         <?php
         exit;

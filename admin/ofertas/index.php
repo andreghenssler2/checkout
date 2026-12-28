@@ -4,31 +4,51 @@ require_once dirname(__DIR__, 2) . '/bootstrap.php';
 
 Auth::require();
 
+// Há instalações anteriores ao suporte a rascunhos.
+$canDuplicate = is_callable([OfertaRepository::class, 'duplicate']);
+
+if ($canDuplicate && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        if (!Support::checkCsrf($_POST['_csrf'] ?? null)) {
+            throw new RuntimeException('Sessão expirada.');
+        }
+
+        if (
+            ($_POST['acao'] ?? '') === 'duplicar'
+            && PublicationService::hasColumn('ofertas', 'status_publicacao')
+        ) {
+            $newId = OfertaRepository::duplicate(
+                (int)($_POST['idOferta'] ?? 0)
+            );
+
+            AuditLog::record(
+                'oferta_duplicada',
+                'ofertas',
+                $newId,
+                'Oferta duplicada como rascunho.'
+            );
+
+            Support::flash(
+                'success',
+                'Oferta duplicada. Revise o título e as datas antes de publicar.'
+            );
+
+            Support::redirect(
+                '/admin/ofertas/form.php?id=' . $newId
+            );
+        }
+    } catch (Throwable $e) {
+        Support::flash('error', $e->getMessage());
+        Support::redirect('/admin/ofertas/');
+    }
+}
+
 $pageTitle = 'Planos de oferta';
 
-$year = trim(
-    (string)($_GET['ano'] ?? '')
+[$selectedYear, $years] = AdminYearFilter::resolve(
+    $_GET['ano'] ?? null,
+    OfertaRepository::years()
 );
-
-$selectedYear = preg_match('/^\d{4}$/', $year)
-    ? (int)$year
-    : null;
-
-if (
-    $selectedYear !== null
-    && ($selectedYear < 2000 || $selectedYear > 2100)
-) {
-    $selectedYear = null;
-}
-
-$years = OfertaRepository::years();
-
-if (
-    $selectedYear !== null
-    && !in_array($selectedYear, $years, true)
-) {
-    array_unshift($years, $selectedYear);
-}
 
 $items = OfertaRepository::all(
     $selectedYear
@@ -58,7 +78,7 @@ require dirname(__DIR__) . '/_header.php';
                 name="ano"
                 onchange="this.form.submit()"
             >
-                <option value="">
+                <option value="" <?= $selectedYear === null ? 'selected' : '' ?>>
                     Todos os anos
                 </option>
 
@@ -78,7 +98,7 @@ require dirname(__DIR__) . '/_header.php';
         <?php if ($selectedYear !== null): ?>
             <a
                 class="btn"
-                href="<?= APP_URL ?>/admin/ofertas/"
+                href="<?= APP_URL ?>/admin/ofertas/?ano="
             >
                 Limpar filtro
             </a>
@@ -151,11 +171,16 @@ require dirname(__DIR__) . '/_header.php';
 
                 <td>
                     <span
-                        class="badge <?= $o['ativo']
+                        class="badge <?= (
+                            !empty($o['ativo'])
+                            && ($o['status_publicacao'] ?? 'Publicado') === 'Publicado'
+                        )
                             ? 'paid'
                             : 'muted' ?>"
                     >
-                        <?= $o['ativo'] ? 'Ativa' : 'Inativa' ?>
+                        <?= isset($o['status_publicacao'])
+                            ? Support::e($o['status_publicacao'] . (!empty($o['ativo']) ? '' : ' / Inativa'))
+                            : (!empty($o['ativo']) ? 'Ativa' : 'Inativa') ?>
                     </span>
                 </td>
 
@@ -206,6 +231,36 @@ require dirname(__DIR__) . '/_header.php';
                     >
                         Abrir
                     </a>
+
+                    <?php if ($canDuplicate && isset($o['status_publicacao'])): ?>
+                        <form
+                            method="post"
+                            class="inline-form"
+                            onsubmit="return confirm('Duplicar esta Oferta como rascunho?');"
+                        >
+                            <input
+                                type="hidden"
+                                name="_csrf"
+                                value="<?= Support::csrf() ?>"
+                            >
+                            <input
+                                type="hidden"
+                                name="acao"
+                                value="duplicar"
+                            >
+                            <input
+                                type="hidden"
+                                name="idOferta"
+                                value="<?= (int)$o['idOferta'] ?>"
+                            >
+                            <button
+                                class="btn small"
+                                type="submit"
+                            >
+                                Duplicar
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </td>
             </tr>
         <?php endforeach; ?>

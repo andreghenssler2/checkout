@@ -146,29 +146,19 @@ if (!empty($offer['data_inicio'])) {
 
     <?php SiteSettings::renderFavicon(); ?>
 
-    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.2.5">
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0">
     <?= AnalyticsService::renderHead() ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
-<body class="bg">
+<body class="pl-public bg">
 
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
+<?php PortalLayout::header('home'); ?>
 
-    <a
-        class="public-account-link"
-        href="<?= APP_URL ?>/minha-conta/"
-    >
-        Minha conta
-    </a>
-</header>
-
-<main class="checkout-wrap">
+<main id="conteudo" class="checkout-wrap pl-donation">
+    <div class="pl-checkout-heading">
+        <a href="<?= APP_URL ?>/"><?= PortalLayout::icon('back') ?> Voltar às ofertas</a>
+        <h1>Faça sua oferta</h1>
+    </div>
     <?php if (!$hasAmount): ?>
         <section class="checkout-main panel">
             <h2>Oferta temporariamente indisponível</h2>
@@ -302,13 +292,13 @@ if (!empty($offer['data_inicio'])) {
                         value="PIX"
                         <?= $formaInicial === 'PIX' ? 'checked' : '' ?>
                     >
-                    <span>◆ <b>Pix</b></span>
+                    <span><?= PortalLayout::icon('pix') ?> <b>Pix</b></span>
                 </label>
             <?php endif; ?>
 
             <?php if ($temPixConfigurado && !$temPix): ?>
                 <div class="payment-method-disabled">
-                    <span>◆ <b>PIX indisponível</b></span>
+                    <span><?= PortalLayout::icon('pix') ?> <b>PIX indisponível</b></span>
                     <small>
                         O provedor PIX configurado
                         (<?= Support::e($pixProvider) ?>)
@@ -325,7 +315,7 @@ if (!empty($offer['data_inicio'])) {
                         value="Cartao"
                         <?= $formaInicial === 'Cartao' ? 'checked' : '' ?>
                     >
-                    <span>▣ <b>Cartão de crédito</b></span>
+                    <span><?= PortalLayout::icon('card') ?> <b>Cartão de crédito</b></span>
                 </label>
             <?php endif; ?>
 
@@ -337,11 +327,11 @@ if (!empty($offer['data_inicio'])) {
                         value="Boleto"
                         <?= $formaInicial === 'Boleto' ? 'checked' : '' ?>
                     >
-                    <span>▤ <b>Boleto</b></span>
+                    <span><?= PortalLayout::icon('boleto') ?> <b>Boleto</b></span>
                 </label>
             <?php elseif (!empty($offer['boleto_ativo'])): ?>
                 <div class="payment-method-disabled">
-                    <span>▤ <b>Boleto indisponível</b></span>
+                    <span><?= PortalLayout::icon('boleto') ?> <b>Boleto indisponível</b></span>
                     <small>
                         <?= Support::e(
                             !$boletoDisponivel
@@ -362,7 +352,7 @@ if (!empty($offer['data_inicio'])) {
         <?php endif; ?>
 
         <div id="pixMessage" class="payment-info pix-payment-info hidden">
-            <span class="payment-info-icon" aria-hidden="true">◆</span>
+            <span class="payment-info-icon" aria-hidden="true"><?= PortalLayout::icon('pix') ?></span>
             <div>
                 <strong>Pagamento via Pix</strong>
                 <p>
@@ -377,7 +367,7 @@ if (!empty($offer['data_inicio'])) {
         </div>
 
         <div id="boletoMessage" class="payment-info boleto-payment-info hidden">
-            <span class="payment-info-icon" aria-hidden="true">▤</span>
+            <span class="payment-info-icon" aria-hidden="true"><?= PortalLayout::icon('boleto') ?></span>
             <div>
                 <strong>Pagamento via Boleto</strong>
                 <p>
@@ -675,7 +665,7 @@ if (!empty($offer['data_inicio'])) {
             type="submit"
             <?= !$temFormaDisponivel ? 'disabled' : '' ?>
             >
-                Pagar agora
+                Pagar agora <?= PortalLayout::icon('arrow') ?>
             </button>
 
         </div>
@@ -688,6 +678,8 @@ if (!empty($offer['data_inicio'])) {
                 src="<?= APP_URL ?>/<?= Support::e($offer['imagem']) ?>"
                 alt="<?= Support::e($offer['titulo']) ?>"
             >
+        <?php else: ?>
+            <?= PortalLayout::cover(OfertaRepository::categoryLabel($offer['categoria'] ?? null)) ?>
         <?php endif; ?>
 
         <span class="content-type-badge">
@@ -698,7 +690,7 @@ if (!empty($offer['data_inicio'])) {
             ) ?>
         </span>
 
-        <h2>Oferta Selecionada</h2>
+        <h2>Oferta selecionada</h2>
         <h3><?= Support::e($offer['titulo']) ?></h3>
 
         <?php if (!empty($offer['prestacao_publica'])): ?>
@@ -771,7 +763,7 @@ if (!empty($offer['data_inicio'])) {
         <?php if ($hasAmount): ?>
         <hr>
 
-        <div class="total">
+        <div class="total" aria-live="polite" aria-atomic="true">
             <strong>Total</strong>
             <span id="summaryTotal">
                 <?= Support::money((float)($values[0]['valor'] ?? 0)) ?>
@@ -833,5 +825,6 @@ window.checkoutPagBankEnvironment =
 
 <script src="<?= APP_URL ?>/assets/js/checkout.js?v=2.2.6"></script>
 
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

@@ -18,19 +18,14 @@ require_once __DIR__ . '/bootstrap.php';
     <?php SiteSettings::renderFavicon(); ?>
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
-<body class="bg">
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong><?= Support::e(
-            SiteSettings::title()
-        ) ?></strong>
-    </a>
-</header>
+<body class="pl-public bg">
+<?php PortalLayout::header(''); ?>
 
-<main class="public-container privacy-page">
+<main id="conteudo" class="public-container privacy-page">
     <article class="panel">
         <span class="content-type-badge">
             LGPD e Privacidade
@@ -64,5 +59,6 @@ require_once __DIR__ . '/bootstrap.php';
         </p>
     </article>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

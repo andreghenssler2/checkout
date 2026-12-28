@@ -68,22 +68,15 @@ $contributions = (int)$countStmt->fetchColumn();
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
 
-<body class="bg">
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
-</header>
+<body class="pl-public bg">
+<?php PortalLayout::header(''); ?>
 
-<main class="public-container accountability-page">
+<main id="conteudo" class="public-container accountability-page">
     <article class="panel">
         <span class="content-type-badge">
             Prestação de contas
@@ -155,5 +148,6 @@ $contributions = (int)$countStmt->fetchColumn();
         </a>
     </article>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

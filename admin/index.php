@@ -139,9 +139,18 @@ $reconciliation =
 require __DIR__ . '/_header.php';
 ?>
 
+<div class="pl-dashboard-head">
+    <div>
+        <h1>Visão geral</h1>
+        <span><?= PortalLayout::icon('calendar') ?> <?= date('d/m/Y') ?></span>
+    </div>
+    <?php if (AdminPermissionService::can('ofertas')): ?>
+        <a class="btn primary" href="<?= APP_URL ?>/admin/ofertas/form.php"><?= PortalLayout::icon('plus') ?> Nova oferta</a>
+    <?php endif; ?>
+</div>
 <div class="stats dashboard-financial-stats">
     <div class="stat">
-        <small>Recebido hoje</small>
+        <small><i><?= PortalLayout::icon('wallet') ?></i> Recebido hoje</small>
         <strong>
             <?= Support::money(
                 (float)$today['bruto']
@@ -156,7 +165,7 @@ require __DIR__ . '/_header.php';
     </div>
 
     <div class="stat">
-        <small>Recebido no mês</small>
+        <small><i><?= PortalLayout::icon('calendar') ?></i> Recebido no mês</small>
         <strong>
             <?= Support::money(
                 (float)$month['bruto']
@@ -169,7 +178,7 @@ require __DIR__ . '/_header.php';
     </div>
 
     <div class="stat">
-        <small>Líquido no mês</small>
+        <small><i><?= PortalLayout::icon('check') ?></i> Líquido no mês</small>
         <strong>
             <?= Support::money(
                 (float)$month['liquido']
@@ -184,7 +193,7 @@ require __DIR__ . '/_header.php';
     </div>
 
     <div class="stat">
-        <small>Recebido no ano</small>
+        <small><i><?= PortalLayout::icon('trend') ?></i> Recebido no ano</small>
         <strong>
             <?= Support::money(
                 (float)$year['bruto']
@@ -197,15 +206,19 @@ require __DIR__ . '/_header.php';
     </div>
 
     <div class="stat">
-        <small>Pagamentos pendentes</small>
+        <small><i><?= PortalLayout::icon('clock') ?></i> Pagamentos pendentes</small>
         <strong><?= $pending ?></strong>
     </div>
 
+    <?php if (AdminPermissionService::can('financeiro')): ?>
     <a
-        class="stat"
+        class="stat" 
         href="<?= APP_URL ?>/admin/financeiro/conciliacao.php?status=Divergente"
     >
-        <small>Divergências financeiras</small>
+    <?php else: ?>
+    <div class="stat">
+    <?php endif; ?>
+        <small><i><?= PortalLayout::icon('alert') ?></i> Divergências financeiras</small>
         <strong>
             <?= (int)$reconciliation['divergentes'] ?>
         </strong>
@@ -213,14 +226,17 @@ require __DIR__ . '/_header.php';
             Pendentes:
             <?= (int)$reconciliation['pendentes'] ?>
         </span>
-    </a>
+    <?php if (AdminPermissionService::can('financeiro')): ?></a><?php else: ?></div><?php endif; ?>
 </div>
 
 <div class="dashboard-grid-two">
-    <section class="panel">
-        <h2>Recebimentos por mês</h2>
+    <section class="panel pl-chart">
+        <div class="pl-chart-head">
+            <h2>Recebimentos em <?= date('Y') ?></h2>
+            <label><input type="checkbox" name="mostrar_valores"> Ver valores</label>
+        </div>
 
-        <div class="dashboard-bars">
+        <div class="dashboard-bars" aria-label="Recebimentos por mês">
             <?php
             $monthNames = [
                 1 => 'Jan',
@@ -245,14 +261,14 @@ require __DIR__ . '/_header.php';
                     ? ($amount / $maxMonth) * 100
                     : 0;
                 ?>
-                <div class="dashboard-bar-row">
+                <div class="dashboard-bar-row" tabindex="0" <?= $m === (int)date('n') ? 'aria-current="date"' : '' ?>>
                     <span>
                         <?= $monthNames[$m] ?>
                     </span>
 
                     <div class="dashboard-bar-track">
                         <i
-                            style="width:<?= Support::e(
+                            style="--value:<?= Support::e(
                                 round($percent, 2)
                             ) ?>%"
                         ></i>
@@ -269,11 +285,14 @@ require __DIR__ . '/_header.php';
     </section>
 
     <section class="panel">
-        <h2>Formas de pagamento — mês</h2>
+        <h2>Formas de pagamento no mês</h2>
 
         <div class="dashboard-method-list">
             <?php foreach ($methods as $method): ?>
                 <div>
+                    <i><?= PortalLayout::icon(match (strtoupper((string)$method['formaPagamento'])) {
+                        'PIX' => 'pix', 'BOLETO' => 'boleto', default => 'card',
+                    }) ?></i>
                     <span>
                         <?= Support::e(
                             ReportRepository::paymentMethodLabel(
@@ -290,8 +309,13 @@ require __DIR__ . '/_header.php';
 
                     <small>
                         <?= (int)$method['qtd'] ?>
-                        pagamentos
+                        <?= (int)$method['qtd'] === 1 ? 'pagamento' : 'pagamentos' ?>
                     </small>
+                    <?php $share = (float)$month['bruto'] > 0
+                        ? min(100, max(0, 100 * (float)$method['bruto'] / (float)$month['bruto'])) : 0; ?>
+                    <div class="pl-method-track" aria-hidden="true">
+                        <span style="width:<?= round($share, 2) ?>%"></span>
+                    </div>
                 </div>
             <?php endforeach; ?>
 
@@ -319,6 +343,9 @@ require __DIR__ . '/_header.php';
         </thead>
 
         <tbody>
+        <?php if (!$topOffers): ?>
+            <tr><td colspan="5">Nenhuma oferta cadastrada.</td></tr>
+        <?php endif; ?>
         <?php foreach ($topOffers as $offer): ?>
             <?php
             $target = (float)(
@@ -395,45 +422,24 @@ require __DIR__ . '/_header.php';
     </table>
 </section>
 
-<div class="panel">
-    <h2>Acesso rápido</h2>
-
-    <div class="actions">
-        <a
-            class="btn primary"
-            href="<?= APP_URL ?>/admin/ofertas/form.php"
-        >
-            Nova oferta
-        </a>
-
-        <a
-            class="btn primary"
-            href="<?= APP_URL ?>/admin/palpites/form.php"
-        >
-            Novo palpite
-        </a>
-
-        <a
-            class="btn"
-            href="<?= APP_URL ?>/admin/recorrencias/"
-        >
-            Recorrências
-        </a>
-
-        <a
-            class="btn"
-            href="<?= APP_URL ?>/admin/financeiro/conciliacao.php"
-        >
-            Conciliação
-        </a>
-
-        <a
-            class="btn"
-            href="<?= APP_URL ?>/admin/marketing/origens.php"
-        >
-            Origens
-        </a>
+<?php
+$dashboardLinks = [
+    ['palpites', 'palpites/form.php', 'Novo palpite', 'ball'],
+    ['financeiro', 'recorrencias/', 'Recorrências', 'calendar'],
+    ['financeiro', 'financeiro/conciliacao.php', 'Conciliação', 'check'],
+    ['marketing', 'marketing/origens.php', 'Origens', 'trend'],
+];
+$dashboardLinks = array_filter($dashboardLinks, static fn(array $link): bool => AdminPermissionService::can($link[0]));
+?>
+<?php if ($dashboardLinks): ?>
+    <div class="panel pl-quick">
+        <h2>Acesso rápido</h2>
+        <div class="actions">
+            <?php foreach ($dashboardLinks as [, $url, $label, $icon]): ?>
+                <a class="btn" href="<?= APP_URL ?>/admin/<?= $url ?>"><?= PortalLayout::icon($icon) ?> <?= $label ?></a>
+            <?php endforeach; ?>
+        </div>
     </div>
-</div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/_footer.php'; ?>

@@ -43,8 +43,9 @@ function paymentMethodLabel(string $method): string
 
     <?php SiteSettings::renderFavicon(); ?>
 
-    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.2.0">
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0">
     <?= AnalyticsService::renderHead() ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
 <body class="receipt-page">
 

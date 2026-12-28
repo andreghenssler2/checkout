@@ -109,48 +109,49 @@ function offerPeriodLabel(array $offer): string
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.2.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
 
     <?= AnalyticsService::renderHead() ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
 
-<body class="bg offers-home">
-<header class="public-head">
-    <div class="public-brand">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </div>
+<body class="pl-public bg offers-home">
+<?php PortalLayout::header('home'); ?>
 
-    <a
-        class="public-account-link"
-        href="<?= APP_URL ?>/minha-conta/"
-    >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <circle cx="12" cy="8" r="4"/>
-            <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
-        </svg>
-        Minha conta
-    </a>
-</header>
-
-<main class="public-container home-offers-page">
+<main id="conteudo" class="public-container home-offers-page">
     <?php if ($monthOffers): ?>
         <section class="home-month-section" aria-labelledby="month-heading">
-            <div class="home-section-heading home-month-heading">
-                <div>
-                    <span class="home-month-label">Ofertas do mês</span>
-                    <h1 id="month-heading">
-                        <?= Support::e($currentMonthName) ?>
-                        <span><?= $currentYear ?></span>
-                    </h1>
+            <div class="pl-hero">
+                <div class="pl-period">
+                    <?= PortalLayout::icon('calendar') ?>
+                    <?= Support::e($currentMonthName) ?> de <?= $currentYear ?>
                 </div>
-                <span class="home-month-count">
+                <h1 id="month-heading">Ofertas do mês</h1>
+                <p>Conheça as iniciativas e escolha como contribuir.</p>
+            </div>
+            <?php
+            $counts = array_count_values(array_map(
+                static fn(array $entry): string => OfertaRepository::categoryLabel($entry['categoria'] ?? null),
+                $monthOffers
+            ));
+            ?>
+            <div class="pl-toolbar">
+                <div class="pl-filters" role="group" aria-label="Filtrar por categoria" hidden>
+                    <button type="button" data-filter="" aria-pressed="true">Todas</button>
+                    <?php foreach (OfertaRepository::categories() as $option): ?>
+                        <?php if (isset($counts[$option])): ?>
+                            <button type="button" data-filter="<?= Support::e($option) ?>" aria-pressed="false"><?= Support::e($option) ?></button>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+                <span class="home-month-count" role="status" aria-live="polite">
                     <?= count($monthOffers) === 1 ? '1 oferta' : count($monthOffers) . ' ofertas' ?>
                 </span>
+                <div class="pl-views" role="group" aria-label="Exibição das ofertas" hidden>
+                    <button type="button" data-view="grid" title="Ver em grade" aria-label="Ver em grade" aria-pressed="true"><?= PortalLayout::icon('grid') ?></button>
+                    <button type="button" data-view="list" title="Ver em lista" aria-label="Ver em lista" aria-pressed="false"><?= PortalLayout::icon('list') ?></button>
+                </div>
             </div>
 
             <div class="home-featured-offers">
@@ -162,9 +163,9 @@ function offerPeriodLabel(array $offer): string
                     $weekday = $weekdays[$date->format('w')];
                     $description = trim((string)($offer['descricao'] ?? ''));
                     ?>
-                    <article class="home-featured-card<?= $index === 0 ? ' is-current' : '' ?>">
-                        <?php if ($index === 0): ?>
-                            <span class="home-current-label">Oferta atual</span>
+                    <article class="home-featured-card<?= $index === 0 ? ' is-current' : '' ?>" data-category="<?= Support::e($category) ?>">
+                        <?php if ($index === 0 && empty($offer['imagem'])): ?>
+                            <span class="home-current-label"><?= PortalLayout::icon('star') ?> Oferta atual</span>
                         <?php endif; ?>
 
                         <div class="home-featured-image">
@@ -175,30 +176,26 @@ function offerPeriodLabel(array $offer): string
                                     loading="<?= $index < 4 ? 'eager' : 'lazy' ?>"
                                 >
                             <?php else: ?>
-                                <div class="home-offer-art" data-category="<?= Support::e($category) ?>">
-                                    <strong><?= $date->format('d/m/Y') ?></strong>
-                                    <span><?= $weekday ?></span>
-                                    <b>Oferta <?= Support::e($category) ?></b>
-                                    <svg width="32" height="36" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                        <path d="M16 1v31M6 11h20M2 35q14-8 28 0"/>
-                                    </svg>
-                                </div>
+                                <?= PortalLayout::cover($category) ?>
                             <?php endif; ?>
                         </div>
 
                         <div class="home-featured-body">
+                            <div class="pl-meta">
+                                <time datetime="<?= $date->format('Y-m-d') ?>">
+                                    <?= PortalLayout::icon('calendar') ?> <?= $date->format('d/m/Y') ?>
+                                </time>
+                                <?php if ($index === 0 && !empty($offer['imagem'])): ?>
+                                    <span class="home-current-label"><?= PortalLayout::icon('star') ?> Oferta atual</span>
+                                <?php else: ?>
+                                    <span><?= Support::e($category) ?></span>
+                                <?php endif; ?>
+                            </div>
                             <h2 id="offer-title-<?= $id ?>"><?= Support::e($offer['titulo']) ?></h2>
                             <details class="home-offer-details">
                                 <summary aria-describedby="offer-title-<?= $id ?>">
-                                    <span>
-                                        Ver detalhes
-                                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                                            <path d="M2 10h15m-6-6 6 6-6 6"/>
-                                        </svg>
-                                    </span>
-                                    <time datetime="<?= $date->format('Y-m-d') ?>">
-                                        <?= $date->format('d/m/Y') ?>
-                                    </time>
+                                    <span>Ver detalhes</span>
+                                    <?= PortalLayout::icon('arrow') ?>
                                 </summary>
                                 <div class="home-offer-info">
                                     <span class="home-offer-category">
@@ -216,7 +213,7 @@ function offerPeriodLabel(array $offer): string
                                         <p class="home-offer-text"><?= Support::e($description) ?></p>
                                     <?php endif; ?>
                                     <a class="btn primary" href="<?= APP_URL ?>/oferta/<?= Support::e($offer['slug']) ?>">
-                                        Ver oferta
+                                        Ver oferta <?= PortalLayout::icon('arrow') ?>
                                     </a>
                                 </div>
                             </details>
@@ -235,7 +232,7 @@ function offerPeriodLabel(array $offer): string
                 </form>
                 <div class="home-dialog-content"></div>
             </dialog>
-            <script src="<?= APP_URL ?>/assets/js/ofertas-mes.js?v=2.2.2" defer></script>
+            <script src="<?= APP_URL ?>/assets/js/ofertas-mes.js?v=2.3.0" defer></script>
         </section>
     <?php elseif ($upcomingOffers || $previousOffers): ?>
         <section class="home-month-empty">
@@ -289,9 +286,7 @@ function offerPeriodLabel(array $offer): string
                                     ) ?>"
                                 >
                             <?php else: ?>
-                                <div class="home-offer-placeholder compact">
-                                    <span>Oferta</span>
-                                </div>
+                                <?= PortalLayout::cover(OfertaRepository::categoryLabel($offer['categoria'] ?? null)) ?>
                             <?php endif; ?>
                         </a>
 
@@ -382,16 +377,7 @@ function offerPeriodLabel(array $offer): string
                                     ) ?>"
                                 >
                             <?php else: ?>
-                                <div class="home-offer-placeholder compact">
-                                    <span>
-                                        <?= Support::e(
-                                            OfertaRepository::categoryLabel(
-                                                $offer['categoria']
-                                                ?? 'Local'
-                                            )
-                                        ) ?>
-                                    </span>
-                                </div>
+                                <?= PortalLayout::cover(OfertaRepository::categoryLabel($offer['categoria'] ?? null)) ?>
                             <?php endif; ?>
                         </a>
 
@@ -439,7 +425,7 @@ function offerPeriodLabel(array $offer): string
     <?php if (!$monthOffers && !$upcomingOffers && !$previousOffers): ?>
         <section class="home-empty-state">
             <span class="content-type-badge">
-                Checkout IECLB Parobé
+                <?= Support::e(SiteSettings::title()) ?>
             </span>
 
             <h1>Nenhuma oferta disponível agora</h1>
@@ -464,5 +450,6 @@ function offerPeriodLabel(array $offer): string
         </section>
     <?php endif; ?>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

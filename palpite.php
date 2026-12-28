@@ -117,28 +117,14 @@ $initialValue = $values ? (float)$values[0]['valor'] : $min;
 
     <?php SiteSettings::renderFavicon(); ?>
 
-    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5">
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0">
     <?= AnalyticsService::renderHead() ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
-<body class="bg">
-<header class="public-head">
-    <a href="<?= APP_URL ?>/">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
+<body class="pl-public bg">
+<?php PortalLayout::header('games'); ?>
 
-    <a
-        class="public-account-link"
-        href="<?= APP_URL ?>/minha-conta/"
-    >
-        Minha conta
-    </a>
-</header>
-
-<main class="checkout-wrap">
+<main id="conteudo" class="checkout-wrap">
     <form class="checkout-main panel" action="<?= APP_URL ?>/processar-palpite.php" method="post" autocomplete="on">
         <input type="hidden" name="_csrf" value="<?= Support::csrf() ?>">
         <input type="hidden" name="idEventoPalpite" value="<?= (int)$event['idEventoPalpite'] ?>">
@@ -180,7 +166,7 @@ $initialValue = $values ? (float)$values[0]['valor'] : $min;
             <?php endif; ?>
         </section>
 
-        <h2>Meu palpite é de:</h2>
+        <h2>Qual é o seu palpite?</h2>
         <p class="section-help">Escolha uma das opções abaixo. Caso o resultado desejado não esteja na lista, marque “Outro”.</p>
 
         <div class="prediction-options">
@@ -251,11 +237,11 @@ $initialValue = $values ? (float)$values[0]['valor'] : $min;
                         value="PIX"
                         checked
                     >
-                    <span>◆ <b>Pix</b></span>
+                    <span><?= PortalLayout::icon('pix') ?> <b>Pix</b></span>
                 </label>
             <?php elseif ($pixConfigurado): ?>
                 <div class="payment-method-disabled">
-                    <span>◆ <b>PIX indisponível</b></span>
+                    <span><?= PortalLayout::icon('pix') ?> <b>PIX indisponível</b></span>
                     <small>
                         O provedor PIX configurado
                         (<?= Support::e($pixProvider) ?>)
@@ -272,11 +258,11 @@ $initialValue = $values ? (float)$values[0]['valor'] : $min;
                         value="Cartao"
                         <?= !$pixDisponivel ? 'checked' : '' ?>
                     >
-                    <span>▣ <b>Cartão de crédito</b></span>
+                    <span><?= PortalLayout::icon('card') ?> <b>Cartão de crédito</b></span>
                 </label>
             <?php elseif ($cartaoConfigurado): ?>
                 <div class="payment-method-disabled">
-                    <span>▣ <b>Cartão indisponível</b></span>
+                    <span><?= PortalLayout::icon('card') ?> <b>Cartão indisponível</b></span>
                     <small>
                         O provedor de Cartão configurado
                         (<?= Support::e($cartaoProvider) ?>)
@@ -287,7 +273,7 @@ $initialValue = $values ? (float)$values[0]['valor'] : $min;
         </div>
 
         <div id="pixMessage" class="payment-info pix-payment-info hidden">
-            <span class="payment-info-icon" aria-hidden="true">◆</span>
+            <span class="payment-info-icon" aria-hidden="true"><?= PortalLayout::icon('pix') ?></span>
             <div>
                 <strong>Pagamento via Pix</strong>
                 <p>
@@ -471,7 +457,7 @@ $initialValue = $values ? (float)$values[0]['valor'] : $min;
 
         <hr>
 
-        <div class="total">
+        <div class="total" aria-live="polite" aria-atomic="true">
             <strong>Total</strong>
             <span id="summaryTotal"><?= Support::money($initialValue) ?></span>
         </div>
@@ -535,5 +521,6 @@ window.checkoutPagBankEnvironment =
     updatePrediction();
 })();
 </script>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

@@ -127,27 +127,17 @@ function previousPageUrl(
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
 
     <?= AnalyticsService::renderHead() ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
 
-<body class="bg">
-<header class="public-head">
-    <a
-        href="<?= APP_URL ?>/"
-        class="public-brand"
-    >
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
-</header>
+<body class="pl-public bg">
+<?php PortalLayout::header('archive'); ?>
 
-<main class="public-container previous-offers-page">
+<main id="conteudo" class="public-container previous-offers-page">
     <div class="previous-page-heading">
         <div>
             <span class="content-type-badge">
@@ -238,7 +228,7 @@ function previousPageUrl(
 
     <div class="previous-results-meta">
         <strong><?= $total ?></strong>
-        oferta(s) encontrada(s).
+        <?= $total === 1 ? 'oferta encontrada' : 'ofertas encontradas' ?>
 
         <?php if ($selectedYear !== null): ?>
             <span>
@@ -277,16 +267,7 @@ function previousPageUrl(
                                 ) ?>"
                             >
                         <?php else: ?>
-                            <div class="home-offer-placeholder">
-                                <span>
-                                    <?= Support::e(
-                                        OfertaRepository::categoryLabel(
-                                            $offer['categoria']
-                                            ?? 'Local'
-                                        )
-                                    ) ?>
-                                </span>
-                            </div>
+                            <?= PortalLayout::cover(OfertaRepository::categoryLabel($offer['categoria'] ?? null)) ?>
                         <?php endif; ?>
                     </a>
 
@@ -449,5 +430,6 @@ function previousPageUrl(
         </section>
     <?php endif; ?>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>

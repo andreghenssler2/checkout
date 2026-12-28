@@ -6,12 +6,21 @@ $siteSettingsScreen = true;
 $error = '';
 $pageTitle = 'Informações gerais';
 $current = SiteSettings::get();
+$showPredictions = SiteSettings::showPredictionsInMenu();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if (!Support::checkCsrf($_POST['_csrf'] ?? null)) {
             throw new RuntimeException(
                 'Sessão expirada.'
             );
+        }
+
+        $menuValue = $_POST['exibir_palpites_menu'] ?? null;
+        if ($menuValue !== null) {
+            if (!in_array($menuValue, ['0', '1'], true)) {
+                throw new InvalidArgumentException('Confira a opção de Palpites no menu do site.');
+            }
+            $showPredictions = $menuValue === '1';
         }
 
         $title = (string)(
@@ -140,8 +149,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $changeFavicon = true;
         }
 
-        SiteSettings::saveGeneral($title, $description, $transparency, $favicon, $changeFavicon);
-        AuditLog::record('site_configurado', 'configuracoes_site', 1, 'Informações gerais do site atualizadas.');
+        SiteSettings::saveGeneral(
+            $title, $description, $transparency, $favicon, $changeFavicon,
+            $menuValue === null ? null : $showPredictions
+        );
+        AuditLog::record(
+            'site_configurado', 'configuracoes_site', 1, 'Informações gerais do site atualizadas.',
+            ['exibir_palpites_menu' => $showPredictions]
+        );
 
         if (
             $changeFavicon
@@ -225,6 +240,16 @@ require dirname(__DIR__) . '/_header.php';
                     Utilizada principalmente na descrição das páginas
                     para mecanismos de busca.
                 </small>
+            </label>
+
+            <input type="hidden" name="exibir_palpites_menu" value="0">
+            <label class="sc-check">
+                <input type="checkbox" name="exibir_palpites_menu" value="1"
+                       <?= $showPredictions ? 'checked' : '' ?>>
+                <span>
+                    <strong>Exibir Palpites no menu do site</strong>
+                    <small>Mesmo com a opção desmarcada, os links diretos para os jogos e o histórico continuam funcionando.</small>
+                </span>
             </label>
 
             <label>

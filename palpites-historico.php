@@ -74,23 +74,16 @@ function phReceived(array $event): string
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.3.0"
     >
     <?= AnalyticsService::renderHead() ?>
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/portal.css?v=2.3.0">
 </head>
-<body class="bg">
+<body class="pl-public bg">
 
-<header class="public-head">
-    <a href="<?= APP_URL ?>/" class="public-brand">
-        <strong>
-            <?= Support::e(
-                SiteSettings::title()
-            ) ?>
-        </strong>
-    </a>
-</header>
+<?php PortalLayout::header('games'); ?>
 
-<main class="public-container prediction-history-page">
+<main id="conteudo" class="public-container prediction-history-page">
     <section class="prediction-history-hero">
         <span class="content-type-badge">Palpites</span>
         <h1>Histórico de Palpites</h1>
@@ -266,5 +259,6 @@ function phReceived(array $event): string
         <?php endif; ?>
     </section>
 </main>
+<?php PortalLayout::footer(); ?>
 </body>
 </html>
