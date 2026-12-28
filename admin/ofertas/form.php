@@ -70,12 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $image = 'uploads/ofertas/' . $filename;
         }
 
-        $values = preg_split(
-            '/[,;\r\n]+/',
-            (string)($_POST['valores_fixos'] ?? ''),
-            -1,
-            PREG_SPLIT_NO_EMPTY
-        ) ?: [];
+        $values = OfferAmount::fixedList((string)($_POST['valores_fixos'] ?? ''));
 
         $id = OfertaRepository::save([
             'idOferta' => $id,
@@ -85,7 +80,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'imagem' => $image,
             'data_inicio' => $_POST['data_inicio'] ?? null,
             'data_fim' => $_POST['data_fim'] ?? null,
-            'valor_minimo' => $_POST['valor_minimo'] ?? 10,
             'meta_arrecadacao' =>
                 $_POST['meta_arrecadacao'] ?? null,
             'meta_publica' => $_POST['meta_publica'] ?? 0,
@@ -381,12 +375,12 @@ require dirname(__DIR__) . '/_header.php';
         </label>
 
         <label>
-            Valores fixos*
+            Valores fixos
             <input
                 name="valores_fixos"
                 value="<?= Support::e(
-                    implode(
-                        ', ',
+                    $_POST['valores_fixos'] ?? implode(
+                        '; ',
                         array_map(
                             static fn ($v): string =>
                                 number_format(
@@ -399,26 +393,30 @@ require dirname(__DIR__) . '/_header.php';
                         )
                     )
                 ) ?>"
-                placeholder="10, 20, 30, 50, 100"
+                placeholder="10,00; 20,00; 50,00"
             >
             <small>
-                Separe por vírgula.
+                Separe os valores por ponto e vírgula. Os que ficarem abaixo
+                do mínimo serão mantidos no cadastro e ocultos no checkout.
             </small>
         </label>
 
         <label>
-            Valor mínimo
+            Valor mínimo da oferta
             <input
-                type="number"
-                step="0.01"
-                min="10"
-                name="valor_minimo"
-                value="<?= Support::e(
-                    $offer['valor_minimo']
-                    ?? '10.00'
-                ) ?>"
-                required
+                type="text"
+                value="<?= Support::money(SiteSettings::minimumOffer($offer)) ?>"
+                readonly
             >
+            <small>
+                <?php if (Auth::currentProfile() === 'Administrador'): ?>
+                    <a href="<?= APP_URL ?>/admin/configuracoes/site.php#ofertas">
+                        Alterar nas configurações do site
+                    </a>
+                <?php else: ?>
+                    Definido pelo administrador nas configurações do site.
+                <?php endif; ?>
+            </small>
         </label>
 
         <label>

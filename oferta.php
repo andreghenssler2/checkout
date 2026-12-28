@@ -12,8 +12,12 @@ if (!$offer) {
     AvailabilityPage::render('oferta', $offerAnyStatus);
 }
 
-$values = OfertaRepository::values((int)$offer['idOferta']);
-$min = max(APP_MIN_OFFER, (float)$offer['valor_minimo']);
+$min = SiteSettings::minimumOffer($offer);
+$values = array_values(array_filter(
+    OfertaRepository::values((int)$offer['idOferta']),
+    static fn (array $option): bool => (float)$option['valor'] >= $min
+));
+$hasAmount = $values || !empty($offer['permitir_valor_livre']);
 $checkoutError = (string)($_SESSION['_checkout_error'] ?? '');
 unset($_SESSION['_checkout_error']);
 
@@ -142,7 +146,7 @@ if (!empty($offer['data_inicio'])) {
 
     <?php SiteSettings::renderFavicon(); ?>
 
-    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5">
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/app.css?v=2.2.5">
     <?= AnalyticsService::renderHead() ?>
 </head>
 <body class="bg">
@@ -165,6 +169,13 @@ if (!empty($offer['data_inicio'])) {
 </header>
 
 <main class="checkout-wrap">
+    <?php if (!$hasAmount): ?>
+        <section class="checkout-main panel">
+            <h2>Oferta temporariamente indisponível</h2>
+            <p>Não há valores disponíveis para esta oferta no momento.</p>
+            <a class="btn primary" href="<?= APP_URL ?>/">Ver outras ofertas</a>
+        </section>
+    <?php else: ?>
     <form
         class="checkout-main panel"
         action="<?= APP_URL ?>/processar.php"
@@ -196,6 +207,11 @@ if (!empty($offer['data_inicio'])) {
 
         <h2>Escolha o valor da oferta</h2>
 
+        <p class="form-note" id="offerMinimumNote">
+            Valor mínimo da oferta <strong><?= Support::money($min) ?></strong>
+        </p>
+
+        <?php if ($values): ?>
         <div class="amounts">
             <?php foreach ($values as $i => $value): ?>
                 <label class="amount-option">
@@ -210,16 +226,22 @@ if (!empty($offer['data_inicio'])) {
             <?php endforeach; ?>
         </div>
 
+        <?php endif; ?>
         <?php if (!empty($offer['permitir_valor_livre'])): ?>
             <label>
-                Ou digite outro valor*
+                <?= $values ? 'Ou digite outro valor' : 'Digite o valor da oferta' ?>
                 <input
                     id="valorLivre"
                     name="valor_livre"
+                    data-offer-minimum="<?= number_format($min, 2, '.', '') ?>"
+                    aria-describedby="offerMinimumNote offerAmountError"
+                    maxlength="13"
+                    <?= !$values ? 'required' : '' ?>
                     inputmode="decimal"
                     placeholder="Mínimo <?= Support::money($min) ?>"
                 >
             </label>
+            <small id="offerAmountError" role="status" style="color:var(--brand)" hidden></small>
         <?php endif; ?>
 
         <h2>Dados da pessoa pagadora</h2>
@@ -658,6 +680,7 @@ if (!empty($offer['data_inicio'])) {
 
         </div>
     </form>
+    <?php endif; ?>
 
     <aside class="checkout-summary panel">
         <?php if (!empty($offer['imagem'])): ?>
@@ -745,12 +768,13 @@ if (!empty($offer['data_inicio'])) {
             </div>
         <?php endif; ?>
 
+        <?php if ($hasAmount): ?>
         <hr>
 
         <div class="total">
             <strong>Total</strong>
             <span id="summaryTotal">
-                <?= Support::money($values ? (float)$values[0]['valor'] : $min) ?>
+                <?= Support::money((float)($values[0]['valor'] ?? 0)) ?>
             </span>
         </div>
 
@@ -773,6 +797,7 @@ if (!empty($offer['data_inicio'])) {
                     Você pode contribuir normalmente agora.
                 </p>
             </div>
+        <?php endif; ?>
         <?php endif; ?>
     </aside>
 </main>
@@ -806,7 +831,7 @@ window.checkoutPagBankEnvironment =
     <script src="<?= APP_URL ?>/assets/js/pagbank-card.js?v=2.1.5"></script>
 <?php endif; ?>
 
-<script src="<?= APP_URL ?>/assets/js/checkout.js?v=2.1.5"></script>
+<script src="<?= APP_URL ?>/assets/js/checkout.js?v=2.2.6"></script>
 
 </body>
 </html>

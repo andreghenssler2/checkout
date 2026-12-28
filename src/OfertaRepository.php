@@ -425,19 +425,22 @@ final class OfertaRepository
          * Somente data_fim encerra o recebimento.
          */
         $visibility = self::visibility();
+        $globalMinimum = SiteSettings::configuredOfferMinimum();
+        $floor = $globalMinimum === null
+            ? 'GREATEST(CAST(:minimum AS DECIMAL(10,2)), o.valor_minimo)' : ':minimum';
         $sql = "SELECT o.*,
                     (SELECT MIN(valor)
                      FROM ofertas_valores v
                      WHERE v.idOferta=o.idOferta
-                       AND v.ativo=1) AS menorValor
+                       AND v.ativo=1 AND v.valor >= {$floor}) AS menorValor
                 FROM ofertas o
                 WHERE {$visibility}
                   AND (o.data_fim IS NULL OR o.data_fim > NOW())
                 ORDER BY o.criadoEm DESC";
 
-        return Database::connection()
-            ->query($sql)
-            ->fetchAll();
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute([':minimum' => $globalMinimum ?? APP_MIN_OFFER]);
+        return $stmt->fetchAll();
     }
 
     public static function all(
@@ -562,11 +565,45 @@ public static function amountRaised(
         $stmt=Database::connection()->prepare('SELECT * FROM ofertas_valores WHERE idOferta=:id AND ativo=1 ORDER BY ordem, valor'); $stmt->execute([':id'=>$id]); return $stmt->fetchAll();
     }
 
+    /** Mostra ao administrador quais ofertas ficariam sem nenhum valor disponível. */
+    public static function fixedOfferLimits(): array
+    {
+        $filter = '';
+        if (PublicationService::hasColumn('ofertas', 'status_publicacao')) {
+            $filter .= " AND o.status_publicacao IN ('Publicado','Agendado')";
+        }
+        if (PublicationService::hasColumn('ofertas', 'encerrar_em')) {
+            $filter .= ' AND (o.encerrar_em IS NULL OR o.encerrar_em > NOW())';
+        }
+
+        return Database::connection()->query(
+            "SELECT o.idOferta, o.titulo, COALESCE(MAX(v.valor), 0) AS maior_valor
+               FROM ofertas o
+               LEFT JOIN ofertas_valores v ON v.idOferta=o.idOferta AND v.ativo=1
+              WHERE o.ativo=1 AND o.permitir_valor_livre=0
+                AND (o.data_fim IS NULL OR o.data_fim > NOW()) {$filter}
+              GROUP BY o.idOferta, o.titulo
+              ORDER BY o.titulo, o.idOferta"
+        )->fetchAll();
+    }
+
     public static function save(array $d): int
     {
         $db=Database::connection();
         $id=(int)($d['idOferta']??0);
-        $min=max(APP_MIN_OFFER, Support::decimal($d['valor_minimo']??APP_MIN_OFFER));
+        $min = SiteSettings::minimumOffer($id > 0 ? self::find($id) : null);
+        // Guarda também as opções temporariamente ocultas para permitir baixar o mínimo.
+        $values = array_values(array_unique(array_map(
+            [OfferAmount::class, 'parse'], $d['valores'] ?? []
+        )));
+        if (!empty($d['ativo']) && empty($d['permitir_valor_livre'])
+            && ($d['status_publicacao'] ?? '') !== 'Rascunho'
+            && (!$values || max($values) < $min)) {
+            throw new InvalidArgumentException(
+                'Inclua um valor fixo de pelo menos ' . Support::money($min)
+                . ' ou habilite a opção “Permitir outro valor”.'
+            );
+        }
 
         $titulo=trim((string)($d['titulo']??''));
         if ($titulo==='') {
@@ -674,10 +711,8 @@ public static function amountRaised(
                 $id=(int)$db->lastInsertId();
             }
             $db->prepare('DELETE FROM ofertas_valores WHERE idOferta=:id')->execute([':id'=>$id]);
-            $values=$d['valores']??[]; $order=0;
-            foreach ($values as $v) {
-                $v=Support::decimal($v); if ($v<APP_MIN_OFFER) continue;
-                $db->prepare('INSERT INTO ofertas_valores (idOferta,valor,ordem,ativo) VALUES (:id,:v,:o,1)')->execute([':id'=>$id,':v'=>$v,':o'=>$order++]);
+            foreach ($values as $order => $v) {
+                $db->prepare('INSERT INTO ofertas_valores (idOferta,valor,ordem,ativo) VALUES (:id,:v,:o,1)')->execute([':id'=>$id,':v'=>$v,':o'=>$order]);
             }
             /*
              * O link curto é criado dentro da mesma transação.
@@ -718,7 +753,6 @@ public static function duplicate(int $id): int
         'imagem' => $source['imagem'] ?? null,
         'data_inicio' => $source['data_inicio'] ?? null,
         'data_fim' => $source['data_fim'] ?? null,
-        'valor_minimo' => $source['valor_minimo'] ?? APP_MIN_OFFER,
         'meta_arrecadacao' => $source['meta_arrecadacao'] ?? null,
         'meta_publica' => 0,
         'prestacao_publica' => 0,

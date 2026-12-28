@@ -30,11 +30,7 @@ final class RecurringService
 
         $value = round($value, 2);
 
-        if ($value < APP_MIN_OFFER) {
-            throw new RuntimeException(
-                'Valor inválido para contribuição recorrente.'
-            );
-        }
+        OfferAmount::checkMinimum($offer, $value);
 
         $db = Database::connection();
         $token = bin2hex(random_bytes(24));

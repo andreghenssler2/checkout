@@ -22,85 +22,42 @@ $pageTitle = $pageTitle ?? 'Administrador';
 
     <link
         rel="stylesheet"
-        href="<?= APP_URL ?>/assets/css/app.css?v=2.1.5"
+        href="<?= APP_URL ?>/assets/css/app.css?v=2.2.5"
     >
+    <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/admin-menu.css?v=2.2.7">
 </head>
 
 <body class="admin-body">
 <div class="admin-layout" data-admin-layout>
     <aside
-        class="sidebar"
+        class="sidebar admin-navigation"
         id="adminSidebar"
         data-admin-sidebar
         aria-label="Menu administrativo"
     >
         <div class="sidebar-head">
-            <div class="brand">
-                <?= Support::e(
-                    SiteSettings::title()
-                ) ?>
-            </div>
+            <a class="am-brand" href="<?= APP_URL ?>/admin/">
+                <span class="am-mark"><?= AdminMenu::icon('church') ?></span>
+                <span class="am-site">
+                    <strong><?= Support::e(SiteSettings::title()) ?></strong>
+                    <small>Painel administrativo</small>
+                </span>
+            </a>
+            <button type="button" class="sidebar-close" data-admin-menu-close aria-label="Fechar menu">
+                <?= AdminMenu::icon('close') ?>
+            </button>
         </div>
 
-        <nav>
-            <a href="<?= APP_URL ?>/admin/">Dashboard</a>
+        <?php AdminMenu::navigation(); ?>
 
-            <?php if (AdminPermissionService::can('ofertas')): ?>
-                <a href="<?= APP_URL ?>/admin/ofertas/">Ofertas</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('palpites')): ?>
-                <a href="<?= APP_URL ?>/admin/palpites/">Palpites</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('financeiro')): ?>
-                <a href="<?= APP_URL ?>/admin/pagamentos/">Pagamentos</a>
-                <a href="<?= APP_URL ?>/admin/recorrencias/">Recorrências</a>
-                <a href="<?= APP_URL ?>/admin/financeiro/conciliacao.php">Conciliação</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('marketing')): ?>
-                <a href="<?= APP_URL ?>/admin/marketing/origens.php">Origens</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('relatorios')): ?>
-                <a href="<?= APP_URL ?>/admin/relatorios/">Relatórios</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('contabil')): ?>
-                <a href="<?= APP_URL ?>/admin/contabil/">Contábil</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('privacidade')): ?>
-                <a href="<?= APP_URL ?>/admin/privacidade/">Privacidade / LGPD</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('site')): ?>
-                <a href="<?= APP_URL ?>/admin/configuracoes/site.php">Site</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('configuracoes')): ?>
-                <a href="<?= APP_URL ?>/admin/configuracoes/pagamentos.php">Provedores</a>
-                <a href="<?= APP_URL ?>/admin/configuracoes/asaas.php">Asaas</a>
-                <a href="<?= APP_URL ?>/admin/configuracoes/pagbank.php">PagBank</a>
-                <a href="<?= APP_URL ?>/admin/configuracoes/analytics.php">Google Analytics</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('email')): ?>
-                <a href="<?= APP_URL ?>/admin/configuracoes/email.php">E-mail</a>
-                <a href="<?= APP_URL ?>/admin/emails/modelos.php">Modelos de e-mail</a>
-            <?php endif; ?>
-
-            <?php if (AdminPermissionService::can('administradores')): ?>
-                <a href="<?= APP_URL ?>/admin/administradores/">Administradores</a>
-                <a href="<?= APP_URL ?>/admin/seguranca/">Segurança</a>
-                <a href="<?= APP_URL ?>/admin/auditoria/">Auditoria</a>
-            <?php endif; ?>
-
-            <a href="<?= APP_URL ?>/admin/meu-perfil.php">Meu Perfil</a>
-            <a href="<?= APP_URL ?>/" target="_blank">Ver site</a>
-            <a href="<?= APP_URL ?>/admin/logout.php">Sair</a>
-        </nav>
+        <div class="am-utilities">
+            <a href="<?= APP_URL ?>/" target="_blank" rel="noopener noreferrer">
+                <?= AdminMenu::icon('launch') ?> Ver site
+            </a>
+            <a href="<?= APP_URL ?>/admin/logout.php">
+                <?= AdminMenu::icon('exit') ?> Sair
+            </a>
+        </div>
     </aside>
 
     <button
@@ -133,20 +90,18 @@ $pageTitle = $pageTitle ?? 'Administrador';
                 <strong><?= Support::e($pageTitle) ?></strong>
             </div>
 
-            <a
-                class="admin-user-name admin-user-profile-link"
-                href="<?= APP_URL ?>/admin/meu-perfil.php"
-                title="Meu Perfil"
-            >
-                <?= Support::e(
-                    $_SESSION['admin_nome'] ?? 'Administrador'
-                ) ?>
-                <small>
-                    <?= Support::e(
-                        Auth::currentProfile()
-                    ) ?>
-                </small>
-            </a>
+            <div class="am-account">
+                <?php AdminMenu::shortcuts(); ?>
+                <a class="admin-user-name admin-user-profile-link"
+                   href="<?= APP_URL ?>/admin/meu-perfil.php" title="Meu perfil">
+                    <span class="am-avatar"><?= AdminMenu::icon('user') ?></span>
+                    <span class="am-profile">
+                        <strong><?= Support::e($_SESSION['admin_nome'] ?? 'Administrador') ?></strong>
+                        <small><?= Support::e(Auth::currentProfile() === 'Comunicacao'
+                            ? 'Comunicação' : Auth::currentProfile()) ?></small>
+                    </span>
+                </a>
+            </div>
         </header>
 
         <?php foreach (Support::flashes() as $flash): ?>

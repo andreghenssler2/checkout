@@ -9,6 +9,8 @@ $pageTitle = 'Configurações do site';
 $error = '';
 
 $current = SiteSettings::get();
+$canChangeMinimum = Auth::currentProfile() === 'Administrador';
+$minimumField = number_format(SiteSettings::minimumOffer(), 2, ',', '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -16,6 +18,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException(
                 'Sessão expirada.'
             );
+        }
+
+        $offerSettings = [];
+        if (array_key_exists('valor_minimo_ofertas', $_POST)) {
+            if (!$canChangeMinimum) {
+                throw new RuntimeException('Somente o administrador pode alterar o valor mínimo das ofertas.');
+            }
+            $minimumField = is_string($_POST['valor_minimo_ofertas'])
+                ? trim($_POST['valor_minimo_ofertas']) : '';
+            $offerSettings['valor_minimo_ofertas'] = OfferAmount::parse($minimumField);
         }
 
         $title = (string)(
@@ -150,7 +162,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $transparency,
             $favicon,
             $changeFavicon,
-            [
+            $offerSettings + [
                 'politica_privacidade' =>
                     $_POST['politica_privacidade']
                     ?? SiteSettings::privacyPolicy(),
@@ -176,7 +188,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'site_configurado',
             'configuracoes_site',
             1,
-            'Configurações gerais do site atualizadas.'
+            'Configurações gerais do site atualizadas.',
+            $offerSettings
         );
 
         if (
@@ -212,6 +225,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $current = SiteSettings::get();
+
+$fixedOffers = [];
+if ($canChangeMinimum) {
+    try {
+        $fixedOffers = OfertaRepository::fixedOfferLimits();
+    } catch (PDOException $e) {
+        // A consulta de aviso não impede o acesso às demais configurações.
+        $fixedOffers = null;
+    }
+}
 
 require dirname(__DIR__)
     . '/_header.php';
@@ -368,6 +391,82 @@ require dirname(__DIR__)
                 pagamento ou comprovante.
             </span>
         </div>
+
+        <hr>
+
+        <h3 id="ofertas">Ofertas</h3>
+
+        <?php if ($canChangeMinimum): ?>
+            <label for="valor-minimo-ofertas">Valor mínimo das ofertas (R$)</label>
+            <input
+                id="valor-minimo-ofertas"
+                name="valor_minimo_ofertas"
+                type="text"
+                inputmode="decimal"
+                maxlength="13"
+                style="max-width: 16rem"
+                value="<?= Support::e($minimumField) ?>"
+                placeholder="Ex. 5,50"
+                aria-describedby="ajuda-minimo-ofertas"
+                required
+            >
+            <p id="ajuda-minimo-ofertas" class="form-note">
+                Ao salvar, o mínimo valerá para todas as ofertas, inclusive as já cadastradas.
+                Os valores fixos menores ficarão ocultos. Os palpites e as contribuições
+                mensais já contratadas permanecem iguais.
+            </p>
+            <?php if ($fixedOffers === null): ?>
+                <p class="form-note">Não foi possível conferir as ofertas que aceitam somente valores fixos.</p>
+            <?php elseif ($fixedOffers): ?>
+                <div id="aviso-valores-fixos" class="alert warning" role="status" hidden>
+                    <strong>Com esse mínimo, as ofertas abaixo ficam sem opções de pagamento.</strong>
+                    Ajuste os valores fixos ou habilite “Permitir outro valor” no cadastro.
+                    <ul>
+                        <?php foreach ($fixedOffers as $fixedOffer): ?>
+                            <li data-maximum="<?= (float)$fixedOffer['maior_valor'] ?>">
+                                <a href="<?= APP_URL ?>/admin/ofertas/form.php?id=<?= (int)$fixedOffer['idOferta'] ?>">
+                                    <u><?= Support::e($fixedOffer['titulo']) ?></u>
+                                </a>
+                                (máximo de <?= Support::money((float)$fixedOffer['maior_valor']) ?>)
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+            <script>
+            (() => {
+                const field = document.getElementById('valor-minimo-ofertas');
+                const warning = document.getElementById('aviso-valores-fixos');
+                function validate() {
+                    let raw = field.value.trim();
+                    if (/^[1-9]\d{0,2}(?:\.\d{3}){1,2},\d{1,2}$/.test(raw)) {
+                        raw = raw.replace(/\./g, '');
+                    }
+                    const minimum = /^\d{1,8}(?:[,.]\d{1,2})?$/.test(raw)
+                        ? Number(raw.replace(',', '.')) : 0;
+                    field.setCustomValidity(minimum > 0 ? ''
+                        : 'Informe um valor maior que zero com até duas casas decimais.');
+                    if (!warning) return;
+                    let unavailable = false;
+                    warning.querySelectorAll('[data-maximum]').forEach(item => {
+                        item.hidden = Number(item.dataset.maximum) >= minimum;
+                        if (!item.hidden) unavailable = true;
+                    });
+                    warning.hidden = !unavailable;
+                }
+                field.addEventListener('input', validate);
+                validate();
+            })();
+            </script>
+        <?php else: ?>
+            <p>
+                Valor mínimo das ofertas
+                <strong><?= SiteSettings::configuredOfferMinimum() === null
+                    ? 'Definido por oferta'
+                    : Support::money(SiteSettings::minimumOffer()) ?></strong>
+            </p>
+            <p class="form-note">Somente o administrador pode alterar este valor.</p>
+        <?php endif; ?>
 
         <hr>
 

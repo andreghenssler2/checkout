@@ -39,6 +39,49 @@ final class SiteSettings
         return self::$cache;
     }
 
+    public static function configuredOfferMinimum(): ?float
+    {
+        $stored = self::get()['valor_minimo_ofertas'] ?? null;
+        return $stored !== null && (float)$stored > 0 ? (float)$stored : null;
+    }
+
+    public static function minimumOffer(?array $offer = null): float
+    {
+        // Preserva as regras antigas até o primeiro salvamento do mínimo global.
+        return self::configuredOfferMinimum()
+            ?? max(APP_MIN_OFFER, (float)($offer['valor_minimo'] ?? 0));
+    }
+
+    private static function ensureOfferMinimumColumn(): void
+    {
+        if (array_key_exists('valor_minimo_ofertas', self::get())) {
+            return;
+        }
+
+        // Executado apenas no primeiro salvamento autorizado, nunca na vitrine.
+        $db = Database::connection();
+        if (!$db->query('SELECT 1 FROM configuracoes_site WHERE idConfiguracao=1')->fetchColumn()) {
+            throw new RuntimeException(
+                'O valor mínimo não foi gravado. Confira o registro principal das configurações do site.'
+            );
+        }
+        try {
+            $db->exec(
+                'ALTER TABLE configuracoes_site
+                 ADD COLUMN valor_minimo_ofertas DECIMAL(10,2) NULL DEFAULT NULL'
+            );
+        } catch (PDOException $e) {
+            // Outra requisição ou a migração pode ter acabado de instalar a coluna.
+            if ((int)($e->errorInfo[1] ?? 0) !== 1060) {
+                throw new RuntimeException(
+                    'Não foi possível criar o campo do valor mínimo. Importe '
+                    . 'database/migrations/20261226_valor_minimo_ofertas_v2.2.6.sql '
+                    . 'no banco do checkout e salve novamente.', 0, $e
+                );
+            }
+        }
+    }
+
     public static function title(): string
     {
         $title = trim(
@@ -346,6 +389,16 @@ public static function whatsappMessage(): string
                 : null,
         ];
 
+        if (array_key_exists('valor_minimo_ofertas', $advanced)) {
+            if (Auth::currentProfile() !== 'Administrador') {
+                throw new RuntimeException('Somente o administrador pode alterar o valor mínimo das ofertas.');
+            }
+            $minimum = OfferAmount::parse($advanced['valor_minimo_ofertas']);
+            self::ensureOfferMinimumColumn();
+            $sql .= ', valor_minimo_ofertas=:mo';
+            $params[':mo'] = number_format($minimum, 2, '.', '');
+        }
+
         if ($changeFavicon) {
             $sql .= ', favicon=:f';
             $params[':f'] = $favicon;
@@ -353,11 +406,15 @@ public static function whatsappMessage(): string
 
         $sql .= ' WHERE idConfiguracao=1';
 
-        Database::connection()
-            ->prepare($sql)
-            ->execute($params);
-
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
         self::$cache = null;
+        if (isset($minimum) && $stmt->rowCount() === 0
+            && self::configuredOfferMinimum() !== $minimum) {
+            throw new RuntimeException(
+                'O valor mínimo não foi gravado. Confira o registro principal das configurações do site.'
+            );
+        }
     }
 
     private static function defaults(): array

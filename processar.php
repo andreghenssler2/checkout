@@ -67,33 +67,7 @@ try {
         );
     }
 
-    $fixed = Support::decimal($_POST['valor_escolhido'] ?? 0);
-    $free = Support::decimal($_POST['valor_livre'] ?? 0);
-    $value = $free > 0 ? $free : $fixed;
-    $min = max(APP_MIN_OFFER, (float)$offer['valor_minimo']);
-
-    if ($value < $min) {
-        throw new RuntimeException(
-            'O valor mínimo desta oferta é '
-            . Support::money($min)
-            . '.'
-        );
-    }
-
-    if ($free <= 0) {
-        $allowed = array_map(
-            fn($v) => round((float)$v['valor'], 2),
-            OfertaRepository::values($id)
-        );
-
-        if (!in_array(round($value, 2), $allowed, true)) {
-            throw new RuntimeException('Selecione um valor permitido.');
-        }
-    } elseif (empty($offer['permitir_valor_livre'])) {
-        throw new RuntimeException(
-            'Esta oferta não permite valor livre.'
-        );
-    }
+    $value = OfferAmount::fromCheckout($offer, $_POST);
 
     $method = (string)($_POST['formaPagamento'] ?? '');
 

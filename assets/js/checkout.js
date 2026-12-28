@@ -1,6 +1,8 @@
 (() => {
   const radios = [...document.querySelectorAll('input[name="valor_escolhido"]')];
   const free = document.getElementById('valorLivre');
+  const offerMinimum = Number(free?.dataset.offerMinimum || 0);
+  const amountError = document.getElementById('offerAmountError');
   const total = document.getElementById('summaryTotal');
   const methods = [...document.querySelectorAll('input[name="formaPagamento"]')];
   const cardFields = document.getElementById('cardFields');
@@ -23,8 +25,17 @@
       currency: 'BRL'
     }).format(v || 0);
 
+  function offerValue(text) {
+    if (/^[1-9]\d{0,2}(?:\.\d{3}){1,2},\d{1,2}$/.test(text)) {
+      text = text.replace(/\./g, '');
+    }
+    if (!/^\d{1,8}(?:[,.]\d{1,2})?$/.test(text)) return NaN;
+    return Number(text.replace(',', '.'));
+  }
+
   function currentAmount() {
     if (free && free.value.trim() !== '') {
+      if (offerMinimum) return offerValue(free.value.trim());
       return (
         parseFloat(
           free.value
@@ -39,7 +50,7 @@
 
     return selected
       ? parseFloat(selected.value)
-      : Number(window.offerMin || 0);
+      : (offerMinimum ? 0 : Number(window.offerMin || 0));
   }
 
   function installmentLimitForValue(value) {
@@ -134,12 +145,31 @@
 
   function updateAmount() {
     const value = currentAmount();
+    if (offerMinimum && free) {
+      const selected = radios.some(item => item.checked);
+      const typed = free.value.trim() !== '';
+      free.required = !selected;
+      let error = '';
+      if (typed && !Number.isFinite(value)) {
+        error = 'Use um valor em reais com até duas casas decimais, como 5,50.';
+      } else if (typed && value < offerMinimum) {
+        error = 'O valor mínimo desta oferta é ' + money(offerMinimum) + '.';
+      } else if (!selected && !typed && free.value !== '') {
+        error = 'Digite ou selecione um valor para a oferta.';
+      }
+      free.setCustomValidity(error);
+      free.setAttribute('aria-invalid', error ? 'true' : 'false');
+      if (amountError) {
+        amountError.textContent = error;
+        amountError.hidden = !error;
+      }
+    }
 
     if (total) {
       total.textContent = money(value);
     }
 
-    updateInstallments(value);
+    updateInstallments(value || 0);
   }
 
   radios.forEach(radio => {

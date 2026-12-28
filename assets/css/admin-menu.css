@@ -1,0 +1,309 @@
+/* Painel do checkout • navegação administrativa */
+body.admin-body {
+    --am-width: 278px;
+    --am-ink: #1c2636;
+    --am-muted: #637084;
+    --am-line: #e1e5eb;
+    --am-red: #ae103d;
+    --am-nav: #191f2b;
+}
+body.admin-body .admin-layout:not(.admin-menu-collapsed) {
+    grid-template-columns: var(--am-width) minmax(0, 1fr);
+}
+body.admin-body .sidebar.admin-navigation {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    color: #edf0f7;
+    background: var(--am-nav);
+}
+@media (min-width: 901px) {
+    body.admin-body .sidebar.admin-navigation {position: sticky; top: 0; width: var(--am-width)}
+    body.admin-body .admin-layout.admin-menu-collapsed .sidebar.admin-navigation {visibility: hidden}
+    body.admin-body .admin-layout.admin-menu-collapsed .admin-menu-toggle .hamburger-lines span {
+        transform: none;
+        opacity: 1;
+    }
+}
+.am-icon {
+    display: block;
+    flex: 0 0 auto;
+    pointer-events: none;
+}
+body.admin-body .admin-navigation .sidebar-head {
+    gap: 8px;
+    padding: 19px 18px;
+    margin: 0;
+    flex: 0 0 auto;
+    border-bottom: 1px solid #ffffff17;
+}
+.am-brand {display: flex; align-items: center; gap: 11px; min-width: 0}
+.am-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    flex: none;
+    background: #b81041;
+    display: grid;
+    place-items: center;
+    color: white;
+}
+.am-mark .am-icon {width: 26px; height: 26px; stroke-width: 1.65}
+.am-site {display: grid; gap: 4px; min-width: 0}
+.am-site strong {
+    font-size: 15.5px;
+    letter-spacing: -.32px;
+    line-height: 1.25;
+    color: white;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.am-site small {font-size: 12px; color: #acb6c9}
+body.admin-body .admin-navigation nav.am-menu {
+    padding: 15px 13px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #566075 transparent;
+    gap: 3px;
+}
+.am-direct {display: grid; gap: 3px; padding-bottom: 12px; margin-bottom: 9px; border-bottom: 1px solid #ffffff17}
+.am-group {flex: none}
+.am-menu summary, .am-shortcuts summary {list-style: none; cursor: pointer; user-select: none}
+.am-menu summary::-webkit-details-marker, .am-shortcuts summary::-webkit-details-marker {display: none}
+body.admin-body .admin-navigation nav.am-menu .am-item {
+    color: #e1e6ef;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    padding: 10px 13px;
+    min-height: 43px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-weight: 540;
+    line-height: 1.25;
+    transition: background-color .14s, color .14s;
+}
+.am-menu .am-icon {color: #b0bbce}
+.am-i-arrow {width: 16px; height: 16px; margin-left: auto; transition: transform .18s}
+details[open] > summary .am-i-arrow {transform: rotate(180deg)}
+body.admin-body .admin-navigation nav.am-menu .am-item:hover,
+body.admin-body .admin-navigation .am-group[open] > summary.am-item,
+body.admin-body .admin-navigation .am-current-group > summary.am-item {
+    background: #ffffff0e;
+    color: #fff;
+}
+.am-menu .am-item:hover .am-icon {color: white}
+.am-menu .am-current-group > summary .am-icon:first-child {color: #ff90ad}
+.am-submenu {position: relative; margin: 5px 0 3px 22px; padding-left: 14px; display: grid; gap: 2px}
+.am-submenu::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    bottom: 7px;
+    left: 0;
+    width: 1px;
+    background: #ffffff25;
+}
+body.admin-body .admin-navigation nav.am-menu .am-submenu a {
+    min-height: 36px;
+    padding: 8px 10px;
+    font-weight: 450;
+    font-size: 13.5px;
+    gap: 10px;
+    color: #c7cfdd;
+}
+.am-submenu .am-icon {width: 17px; height: 17px}
+body.admin-body .admin-navigation nav.am-menu a.am-item[aria-current="page"] {
+    background: var(--am-red);
+    color: #fff;
+    font-weight: 650;
+}
+.am-menu [aria-current="page"] .am-icon {color: #fff}
+.am-utilities {
+    border-top: 1px solid #ffffff17;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 16px max(11px,env(safe-area-inset-bottom));
+}
+.am-utilities a {display: flex; align-items: center; gap: 9px; border-radius: 8px; padding: 10px; font-size: 13.5px; color: #d2daea}
+.am-utilities .am-icon {width: 18px; height: 18px}
+.am-utilities a:hover {background: #ffffff10; color: #fff}
+.admin-navigation :is(a,button,summary):focus-visible {outline: 2px solid #ffb3ca; outline-offset: -2px}
+body.admin-body .admin-top {color: var(--am-ink)}
+body.admin-body .admin-top-left > strong {font-size: clamp(17px,1.5vw,21px); letter-spacing: -.35px}
+body.admin-body .admin-menu-toggle {width: 38px; height: 38px; flex-basis: 38px; border-color: var(--am-line); box-shadow: none}
+body.admin-body .hamburger-lines, body.admin-body .hamburger-lines > span {width: 17px}
+body.admin-body .hamburger-lines > span {background: #455064}
+.am-account {display: flex; align-items: center; gap: 14px; min-width: 0}
+body.admin-body .am-account .admin-user-name {
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    max-width: 24vw;
+    padding: 5px;
+}
+.am-avatar {
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #f4e1e8;
+    color: #992345;
+    flex: none;
+}
+.am-profile {display: grid; min-width: 0; gap: 3px; line-height: 1.22}
+.am-profile strong {font-size: 13px; color: var(--am-ink); text-overflow: ellipsis; overflow: hidden; white-space: nowrap}
+.am-profile small {font-size: 12px; margin: 0; color: var(--am-muted)}
+.am-shortcuts {position: relative; flex: none}
+.am-shortcuts summary {
+    color: #424e61;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    font-weight: 550;
+    font-size: 13px;
+    padding: 10px;
+    border-radius: 8px;
+}
+.am-shortcuts summary:hover,.am-shortcuts[open] summary {background: #e7eaf0}
+.am-shortcuts .am-icon {width: 17px; height: 17px}
+.am-shortcuts nav {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 7px);
+    width: min(237px, 85vw);
+    border: 1px solid var(--am-line);
+    border-radius: 10px;
+    background: #fff;
+    padding: 6px;
+    box-shadow: 0 9px 28px #15243c1c;
+    z-index: 200;
+}
+.am-shortcuts a {display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 6px; font-size: 14px}
+.am-shortcuts a:hover {background: #f3f5f7}
+.am-shortcuts [aria-current="page"],.am-shortcuts.am-current-group summary {color: var(--brand)}
+@media (min-width:901px) and (max-height:745px) {
+    body.admin-body .admin-navigation .sidebar-head {padding: 13px 18px}
+    body.admin-body .admin-navigation nav.am-menu {padding-block: 10px; gap: 2px}
+    body.admin-body .admin-navigation nav.am-menu .am-item {min-height: 38px; padding-block: 8px}
+    body.admin-body .admin-navigation nav.am-menu .am-submenu a {min-height: 33px; padding-block: 6px}
+    .am-direct {padding-bottom: 8px; margin-bottom: 6px}
+    .am-utilities {padding-block: 6px}
+}
+@media (max-width:900px) {
+    body.admin-body .sidebar.admin-navigation {width: min(318px,92vw); max-width: none}
+    body.admin-body .admin-layout:not(.admin-menu-open) .sidebar.admin-navigation {box-shadow: none}
+    body.admin-body .admin-navigation .sidebar-head {padding: 16px}
+    .am-mark {width: 34px; height: 34px}
+    .am-site strong {font-size: 15px}
+    .admin-navigation .sidebar-close {margin: 0; flex: 0 0 38px}
+    body.admin-body .admin-navigation nav.am-menu .am-item {min-height: 45px}
+    body.admin-body .admin-navigation nav.am-menu .am-submenu a {min-height: 41px}
+    .am-account {gap: 5px}
+}
+@media (max-width:710px) {
+    .am-shortcuts summary {padding: 10px; background: #fff; border: 1px solid var(--am-line)}
+    .am-shortcuts summary span, .am-shortcuts summary .am-i-arrow, .am-profile {display: none}
+    body.admin-body .admin-top {gap: 6px}
+    body.admin-body .admin-top-left {flex: 1 1 auto; gap: 9px}
+    .am-account {flex-shrink: 0}
+}
+@media (prefers-reduced-motion: reduce) {
+    body.admin-body .admin-layout, body.admin-body .sidebar.admin-navigation, .am-i-arrow,
+    body.admin-body .admin-navigation nav.am-menu .am-item {transition: none}
+}
+
+/* Visões da exportação contábil */
+.am-report {color: var(--am-ink); font-size: 14px; padding-top: 8px; max-width: 1600px; margin-inline: auto}
+.am-toolbar,.am-filter,.am-export,.am-pagination {display: flex; align-items: center; gap: 10px; flex-wrap: wrap}
+.am-toolbar {justify-content: space-between; gap: 16px}
+.am-report .btn,.am-report input {border: 1px solid #d6dce5; min-height: 40px; font: inherit; font-weight: 560; border-radius: 8px; padding: 9px 14px; color: var(--am-ink); background: white}
+.am-report .btn:hover {background: #f8fafc; border-color: #a8b1bf}
+.am-report .btn.primary {background: var(--am-red); border-color: var(--am-red); color: #fff}
+.am-report .btn.primary:hover {background: #930e35}
+.am-report .am-icon {width: 17px; height: 17px}
+.am-report input {width: 105px; margin: 0}
+.am-totals,.am-sheet {border-radius: 12px; background: white; border: 1px solid var(--am-line); box-shadow: 0 2px 4px #0a1f3d04}
+.am-totals {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 20px 0; padding: 21px 0; row-gap: 20px}
+.am-totals > div {padding: 0 clamp(12px,1.75vw,30px); border-left: 1px solid var(--am-line)}
+.am-totals > div:first-child {border-left: 0}
+.am-totals dt {font-size: 13px; color: var(--am-muted); margin-bottom: 7px}
+.am-totals dd {font-size: clamp(18px,1.65vw,25px); font-weight: 700; letter-spacing: -.5px; margin: 0; overflow-wrap: anywhere}
+.am-totals > div:last-child dd {color: #136b52}
+.am-sheet {overflow: hidden}
+.am-sheet-heading {padding: 21px 23px}
+.am-sheet h2 {font-size: 18px; letter-spacing: -.32px; margin: 0}
+.am-sheet p, .am-footnote {font-size: 13px; color: var(--am-muted); line-height: 1.5; margin: 5px 0 0}
+.am-footnote {margin-top: 14px}
+.am-sheet .am-empty {text-align:center; padding:30px; border-top:1px solid var(--am-line)}
+.am-scroll {overflow-x: auto}
+.am-sheet table {min-width: 605px; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums}
+.am-sheet :is(th,td) {padding: 15px clamp(12px,1.7vw,23px); vertical-align: middle; border: 0; border-top: 1px solid #edf0f4; line-height: 1.38}
+.am-sheet thead th {color: #525f73; font-size: 13px; font-weight: 600; background: #f7f8fb; white-space: nowrap}
+.am-sheet tbody th,.am-sheet tbody td:last-child {font-weight: 600}
+.am-sheet tbody tr:hover {background: #fbfcfe}
+.am-sheet th small {display: block; font-weight: 450; color: var(--am-muted); margin-top: 3px; overflow-wrap: anywhere; min-width: 90px}
+.am-sheet td:not(.num) {overflow-wrap: anywhere; min-width: 140px}
+.am-sheet .num {white-space: nowrap; text-align: right}
+.am-pagination {justify-content: flex-end; padding: 16px; border-top:1px solid var(--am-line); font-size: 13px}
+@media(max-width:1080px) {
+    .am-totals {grid-template-columns: repeat(2,minmax(0,1fr))}
+    .am-totals > div:nth-child(3) {border-left:0}
+}
+@media(max-width:640px) {
+    .am-report {padding-top:0}
+    .am-sheet-heading {padding:18px 14px}
+    .am-report .btn {font-size:13px; padding:8px 10px}
+    .am-export {gap:6px}
+    .am-totals {margin:16px 0; padding:16px 0}
+    .am-totals dd {font-size:17px}
+    .am-report .am-filter input {width:94px}
+}
+.am-count-unit {display:none}
+@media(max-width: 740px), (min-width:901px) and (max-width:1079px) {
+    .am-sheet table, .am-sheet tbody {display: block; min-width: 0}
+    .am-sheet thead {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+    .am-sheet tbody tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0,1fr));
+        gap: 10px 5px;
+        padding: 15px 14px;
+        border-top: 1px solid var(--am-line);
+    }
+    .am-sheet tbody :is(th,td), .am-sheet tbody td:not(.num) {
+        min-width: 0;
+        padding: 0;
+        border: none;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: left;
+        font-size: 13px;
+    }
+    .am-sheet tbody th {grid-column: 1 / 3; font-size: 14px}
+    .am-sheet tbody [data-count], .am-sheet tbody td.am-method:not(.num) {text-align:right; color:var(--am-muted)}
+    .am-sheet tbody td[data-count] {grid-column: 2 / 4;grid-row: 1}
+    .am-sheet .am-months th {grid-column: 1;grid-row: 1}
+    .am-count-unit {display:inline}
+    .am-sheet tbody .am-method {grid-column: 3; grid-row: 1}
+    .am-campaign {grid-column: 1 / -1}
+    .am-sheet [data-label]::before {content: attr(data-label); display:block; font-size:12px; color:var(--am-muted); font-weight:400; margin-bottom:3px}
+    .am-sheet tbody td[data-label]:last-child {text-align:right}
+    .am-sheet tbody td[data-label]:nth-last-child(2) {text-align:center}
+    .am-sheet tbody td[data-label]:nth-last-child(3) {text-align:left}
+}

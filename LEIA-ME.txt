@@ -1,0 +1,54 @@
+﻿Limpeza da main de andreghenssler2/checkout
+Versão 2.2.5 para Git for Windows
+
+1. Restrinja o acesso ao repositório em https://github.com/andreghenssler2/checkout/settings
+   Em Danger Zone, escolha Change visibility e selecione Make private.
+   Este pacote não altera a visibilidade da conta ou do repositório.
+
+2. Extraia o pacote inteiro na pasta Downloads, fora do XAMPP.
+   Abra Aplicar.cmd e confira o nome do repositório. Pressione uma tecla para prosseguir.
+   Também é possível abrir o Git Bash na pasta extraída e usar o comando
+   bash limpar-checkout.sh
+   Use o mesmo usuário do Windows que fez o envio por SSH. Não é necessário executar como administrador.
+
+3. Confira se a janela indica que a limpeza foi concluída. O programa confere a main
+   no servidor e no computador. Se for interrompido, anote a mensagem e não force o envio.
+
+O que será mantido
+O programa mantém o código da versão 2.2.5, a mensagem e o autor do último commit,
+o commit anterior 414eed2 e as cópias locais dos quatro arquivos. A pasta de trabalho é
+C:\xampp\htdocs\ofertas. Alterações locais de código não entram no envio.
+
+O que será alterado
+Apenas a ponta be60a0f da main será substituída. O novo commit usa o mesmo pai.
+O envio exige que a ponta no GitHub ainda corresponda ao identificador completo
+be60a0fc46c82c4a393cb5698039afb8baa6cf73. Se outra pessoa já tiver atualizado a main,
+o programa para. Se a limpeza exata já estiver publicada, ele pode sincronizar o computador.
+
+Saem do controle de versão
+  banco.sql
+  checkout-correcao-publicacao-v2.2.3.zip
+  checkout-modal-ofertas-v2.2.5.zip
+  checkout-ofertas-do-mes-v2.2.2.zip
+
+O .gitignore recebe estas regras restritas à raiz do projeto
+  /banco.sql
+  /checkout-*.zip
+
+Depois da limpeza
+Evite publicar branches antigas, backups e tags que incluam os arquivos removidos.
+Quem já baixou o commit anterior deve preservar o próprio trabalho antes de sincronizar
+e evitar mesclar ou reenviar o histórico anterior. Os arquivos locais não são apagados.
+Guarde exportações de dados em local protegido fora da pasta atendida pelo servidor web.
+O .gitignore controla a inclusão dos arquivos no Git e não impede acesso via HTTP.
+
+A troca do commit não revoga credenciais nem apaga cópias feitas por terceiros.
+Redefina as senhas das contas afetadas. Revogue e substitua as chaves e tokens expostos.
+Se houver dados pessoais reais, avise o responsável pela proteção de dados para avaliar o incidente.
+Para solicitar a remoção de cópias em cache e referências residuais de dados pessoais, use
+https://support.github.com/ e informe o repositório e o identificador completo antigo acima.
+Não envie uma cópia do banco de dados ou senhas ao suporte.
+
+Referências
+https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+https://www.gov.br/anpd/pt-br/anpd/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis
