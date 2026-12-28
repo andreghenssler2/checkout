@@ -102,6 +102,7 @@ final class ComprovanteService
                 p.formaPagamento,
                 p.status,
                 p.asaasPaymentId,
+                p.provedor,
                 p.dataPagamento,
                 COALESCE(o.titulo, pe.titulo) AS titulo,
                 CASE

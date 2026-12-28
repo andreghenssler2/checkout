@@ -168,6 +168,12 @@
     if (total) {
       total.textContent = money(value);
     }
+    const monthly = document.getElementById('pixAutoValor');
+    if (monthly) {
+      monthly.textContent = money(value);
+      const consent = document.getElementById('pixAutoConsent');
+      if (consent) consent.checked = false;
+    }
 
     updateInstallments(value || 0);
   }
@@ -199,6 +205,19 @@
     const isCard = selected?.value === 'Cartao';
     const isPix = selected?.value === 'PIX';
     const isBoleto = selected?.value === 'Boleto';
+    const auto = selected?.value === 'PixAutomatico';
+    const sicredi = auto || (isBoleto && window.checkoutBoletoProvider === 'Sicredi');
+    document.getElementById('defaultNotice')?.classList.toggle('hidden', sicredi);
+    document.getElementById('sicrediNotice')?.classList.toggle('hidden', !sicredi);
+    document.getElementById('pixAutoInfo')?.classList.toggle('hidden', !auto);
+    const consent = document.getElementById('pixAutoConsent');
+    const label = document.getElementById('offerSubmitLabel');
+    if (consent) {
+      consent.disabled = !auto;
+      consent.required = auto;
+      if (!auto) consent.checked = false;
+    }
+    if (label) label.textContent = auto ? 'Gerar autorização' : 'Pagar agora';
 
     cardFields?.classList.toggle('hidden', !isCard);
     pixMessage?.classList.toggle('hidden', !isPix);

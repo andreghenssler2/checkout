@@ -151,6 +151,10 @@ public static function createRecurring(
         array $response,
         array $extra = []
     ): void {
+        if ($provider === 'Sicredi') {
+            SicrediPaymentGateway::persist($id, $response);
+            return;
+        }
         if ($provider === 'Asaas') {
             self::setAsaas(
                 $id,

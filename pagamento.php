@@ -103,6 +103,7 @@ $paymentTitle = match ((string)$payment['formaPagamento']) {
 
         <?php if (
             $payment['formaPagamento'] === 'PIX'
+            && $provider !== 'Sicredi'
             && $payment['status'] !== 'Pago'
             && !empty($payment['pixQrCode'])
         ): ?>
@@ -141,6 +142,7 @@ $paymentTitle = match ((string)$payment['formaPagamento']) {
 
         <?php elseif (
             $payment['formaPagamento'] === 'PIX'
+            && $provider !== 'Sicredi'
             && $payment['status'] !== 'Pago'
             && !empty(
                 $payment['provedorPaymentId']
@@ -213,10 +215,20 @@ $paymentTitle = match ((string)$payment['formaPagamento']) {
             <?php endif; ?>
 
         <?php elseif (
+            $provider === 'Sicredi' && $payment['formaPagamento'] === 'PIX'
+            && $payment['status'] === 'Pendente'
+        ): ?>
+            <p>Esta cobrança mensal usa o Pix Automático. Acompanhe o agendamento pelo aplicativo do seu banco.</p>
+        <?php elseif (
             $payment['formaPagamento'] === 'Boleto'
             && $payment['status'] !== 'Pago'
+            && ($provider !== 'Sicredi' || ($payment['status'] === 'Pendente' && $payment['dataVencimento'] >= date('Y-m-d')))
         ): ?>
             <div class="boleto-result">
+                <?php if ($provider === 'Sicredi' && !empty($payment['pixCopiaCola'])): ?>
+                    <p><b>Pague uma única vez.</b> Escolha o Pix ou a linha digitável deste boleto.</p>
+                    <?php SicrediQr::render($payment['pixCopiaCola'], 'Pix Copia e Cola do boleto'); ?>
+                <?php endif; ?>
                 <?php if (!empty($payment['dataVencimento'])): ?>
                     <div class="boleto-due-date">
                         <small>Vencimento</small>
@@ -391,7 +403,7 @@ $paymentTitle = match ((string)$payment['formaPagamento']) {
             <div class="payment-transparency-short">
                 <strong>Transparência:</strong>
                 <?= Support::e(
-                    TransparencyNotice::shortText()
+                    ($provider === 'Sicredi' ? SicrediSettings::receiverNotice() : '') ?: TransparencyNotice::shortText()
                 ) ?>
             </div>
         <?php endif; ?>

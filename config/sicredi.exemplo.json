@@ -1,0 +1,30 @@
+{
+  "ambiente": "homologacao",
+  "liberar_producao": false,
+  "banco_teste_local": "",
+  "aviso_recebedor": "",
+  "boleto": {
+    "cooperativa": "", "posto": "", "beneficiario": "",
+    "api_key": "", "codigo_acesso": "", "especie_documento": ""
+  },
+  "automatico": {
+    "cliente": "", "segredo": "", "certificado": "", "chave": "", "senha": "",
+    "agencia": "", "conta": "", "convenio": "",
+    "base_homologacao": "",
+    "escopo": "rec.read rec.write payloadlocationrec.write cobr.read cobr.write pix.read"
+  },
+  "saldo": {
+    "cliente": "", "segredo": "", "certificado": "", "chave": "", "senha": "",
+    "url_token": "", "escopo": "", "url": "", "cabecalhos": {},
+    "campos": {"disponivel": ""}
+  },
+  "extrato": {
+    "cliente": "", "segredo": "", "certificado": "", "chave": "", "senha": "",
+    "url_token": "", "escopo": "", "url": "", "cabecalhos": {},
+    "formato_data": "Y-m-d", "pagina_inicial": 0, "valor_credito": "",
+    "campos": {
+      "lista": "", "mais": "", "id": "", "data": "", "valor": "", "natureza": "",
+      "descricao": "", "txid": "", "e2e": "", "nosso_numero": ""
+    }
+  }
+}

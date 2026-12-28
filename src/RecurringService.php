@@ -261,6 +261,305 @@ final class RecurringService
         );
     }
 
+public static function syncPaymentHealth(
+    array $remotePayment,
+    string $event
+): void {
+    $subscriptionId = trim(
+        (string)($remotePayment['subscription'] ?? '')
+    );
+
+    if ($subscriptionId === '') {
+        return;
+    }
+
+    $recurrence = self::byProviderSubscription(
+        'Asaas',
+        $subscriptionId
+    );
+
+    if (!$recurrence) {
+        return;
+    }
+
+    $providerStatus = strtoupper(
+        trim(
+            (string)($remotePayment['status'] ?? '')
+        )
+    );
+
+    $event = strtoupper(trim($event));
+
+    $failed =
+        $providerStatus === 'OVERDUE'
+        || $event === 'PAYMENT_OVERDUE';
+
+    $recovered = in_array(
+        $providerStatus,
+        [
+            'RECEIVED',
+            'CONFIRMED',
+            'RECEIVED_IN_CASH',
+        ],
+        true
+    ) || in_array(
+        $event,
+        [
+            'PAYMENT_RECEIVED',
+            'PAYMENT_CONFIRMED',
+            'PAYMENT_RECEIVED_IN_CASH',
+        ],
+        true
+    );
+
+    if ($failed) {
+        $reason =
+            'Cobrança recorrente não confirmada. '
+            . 'Status Asaas: '
+            . ($providerStatus ?: $event);
+
+        Database::connection()->prepare(
+            "UPDATE ofertas_recorrencias
+             SET
+                status='Atencao',
+                falhaEm=NOW(),
+                falhaMotivo=:m,
+                atualizadoEm=NOW()
+             WHERE idRecorrencia=:id
+               AND status<>'Cancelada'"
+        )->execute([
+            ':m' => mb_substr($reason, 0, 500),
+            ':id' => (int)$recurrence['idRecorrencia'],
+        ]);
+
+        self::sendRecoveryEmail(
+            (int)$recurrence['idRecorrencia'],
+            false
+        );
+
+        return;
+    }
+
+    if ($recovered) {
+        Database::connection()->prepare(
+            "UPDATE ofertas_recorrencias
+             SET
+                status='Ativa',
+                falhaEm=NULL,
+                falhaMotivo=NULL,
+                atualizadoEm=NOW()
+             WHERE idRecorrencia=:id
+               AND status<>'Cancelada'"
+        )->execute([
+            ':id' => (int)$recurrence['idRecorrencia'],
+        ]);
+    }
+}
+
+public static function sendRecoveryEmail(
+    int $id,
+    bool $force = true
+): void {
+    $recurrence = self::find($id);
+
+    if (!$recurrence || ($recurrence['provedor'] ?? '') !== 'Asaas') {
+        throw new RuntimeException(
+            'Recorrência não encontrada.'
+        );
+    }
+
+    if (
+        !$force
+        && !empty($recurrence['recuperacaoEnviadaEm'])
+        && strtotime(
+            (string)$recurrence['recuperacaoEnviadaEm']
+        ) >= time() - 43200
+    ) {
+        return;
+    }
+
+    $url = APP_URL
+        . '/recorrencia/'
+        . rawurlencode(
+            (string)$recurrence['tokenPublico']
+        );
+
+    $body =
+        '<!doctype html><html><body style="font-family:Arial,sans-serif">'
+        . '<h2>Atenção à sua contribuição mensal</h2>'
+        . '<p>Olá, '
+        . Support::e((string)$recurrence['nome'])
+        . '.</p>'
+        . '<p>Identificamos que uma cobrança mensal de <strong>'
+        . Support::money((float)$recurrence['valor'])
+        . '</strong> para <strong>'
+        . Support::e((string)$recurrence['titulo'])
+        . '</strong> precisa de atenção.</p>'
+        . '<p>Você pode abrir sua recorrência e informar um novo cartão, '
+        . 'sem criar um novo cadastro de contribuição.</p>'
+        . '<p><a href="'
+        . Support::e($url)
+        . '">Regularizar contribuição mensal</a></p>'
+        . '</body></html>';
+
+    EmailService::queueUnique(
+        null,
+        'RecorrenciaAtencao',
+        (string)$recurrence['email'],
+        'Atualize sua contribuição mensal - '
+            . (string)$recurrence['titulo'],
+        $body
+    );
+
+    Database::connection()->prepare(
+        'UPDATE ofertas_recorrencias
+         SET recuperacaoEnviadaEm=NOW()
+         WHERE idRecorrencia=:id'
+    )->execute([':id' => $id]);
+}
+
+public static function recoverWithNewCard(
+    string $token,
+    array $card,
+    array $holder
+): array {
+    $recurrence = self::byToken($token);
+
+    if (!$recurrence || ($recurrence['provedor'] ?? '') !== 'Asaas') {
+        throw new RuntimeException(
+            'Recorrência não encontrada.'
+        );
+    }
+
+    if (
+        !in_array(
+            (string)$recurrence['status'],
+            ['Atencao','Erro','Ativa'],
+            true
+        )
+    ) {
+        throw new RuntimeException(
+            'Esta recorrência não pode ser atualizada.'
+        );
+    }
+
+    $customerId =
+        DoadorGatewayRepository::get(
+            (int)$recurrence['idDoador'],
+            'Asaas'
+        );
+
+    if (!$customerId) {
+        $stmt = Database::connection()->prepare(
+            'SELECT asaasCustomerId
+             FROM doadores
+             WHERE idDoador=:id
+             LIMIT 1'
+        );
+        $stmt->execute([
+            ':id' => (int)$recurrence['idDoador'],
+        ]);
+        $customerId = (string)($stmt->fetchColumn() ?: '');
+    }
+
+    if ($customerId === '') {
+        throw new RuntimeException(
+            'Não foi possível localizar o cadastro do contribuinte no Asaas.'
+        );
+    }
+
+    $service = new AsaasService();
+
+    $response =
+        $service->createSubscriptionCreditCard(
+            $customerId,
+            (float)$recurrence['valor'],
+            'Oferta recorrente mensal - '
+                . (string)$recurrence['titulo'],
+            'RECOVERY-'
+                . (string)$recurrence['tokenPublico']
+                . '-'
+                . time(),
+            $card,
+            $holder,
+            new DateTimeImmutable(
+                'today',
+                new DateTimeZone(APP_TIMEZONE)
+            )
+        );
+
+    $newId = trim(
+        (string)($response['id'] ?? '')
+    );
+
+    if ($newId === '') {
+        throw new RuntimeException(
+            'O Asaas não retornou a nova assinatura.'
+        );
+    }
+
+    $oldId = trim(
+        (string)(
+            $recurrence['provedorSubscriptionId']
+            ?? ''
+        )
+    );
+
+    if ($oldId !== '' && $oldId !== $newId) {
+        try {
+            $service->removeSubscription($oldId);
+        } catch (Throwable $e) {
+            try {
+                $service->removeSubscription($newId);
+            } catch (Throwable $cleanupError) {
+                error_log(
+                    'Falha ao remover nova assinatura após erro de recuperação: '
+                    . $cleanupError->getMessage()
+                );
+            }
+
+            throw new RuntimeException(
+                'Não foi possível substituir a assinatura anterior no Asaas. '
+                . 'Nenhuma alteração foi aplicada no Checkout.'
+            );
+        }
+    }
+
+    Database::connection()->prepare(
+        "UPDATE ofertas_recorrencias
+         SET
+            provedorSubscriptionId=:p,
+            status='Ativa',
+            proximoVencimento=:n,
+            falhaEm=NULL,
+            falhaMotivo=NULL,
+            recuperacaoEnviadaEm=NULL,
+            canceladoEm=NULL,
+            atualizadoEm=NOW()
+         WHERE idRecorrencia=:id"
+    )->execute([
+        ':p' => $newId,
+        ':n' => trim(
+            (string)(
+                $response['nextDueDate']
+                ?? date('Y-m-d')
+            )
+        ) ?: null,
+        ':id' => (int)$recurrence['idRecorrencia'],
+    ]);
+
+    AuditLog::record(
+        'recorrencia_recuperada',
+        'ofertas_recorrencias',
+        (int)$recurrence['idRecorrencia'],
+        'Recorrência atualizada com novo cartão.'
+    );
+
+    return self::find(
+        (int)$recurrence['idRecorrencia']
+    ) ?? [];
+}
+
     public static function cancel(
         int $id,
         int $donorId = 0
@@ -283,15 +582,16 @@ final class RecurringService
         }
 
         if (
-            in_array(
-                (string)$recurrence['status'],
-                ['Cancelada','Erro'],
-                true
-            )
+            (string)$recurrence['status'] === 'Cancelada'
+            || ((string)$recurrence['status'] === 'Erro' && !array_key_exists('falhaEm', $recurrence))
         ) {
             return;
         }
 
+        if (($recurrence['provedor'] ?? '') === 'Sicredi') {
+            SicrediPix::cancel($id);
+            return;
+        }
         $providerId = trim(
             (string)(
                 $recurrence['provedorSubscriptionId']

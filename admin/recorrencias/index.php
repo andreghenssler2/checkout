@@ -2,6 +2,7 @@
 
 require_once dirname(__DIR__, 2) . '/bootstrap.php';
 Auth::require();
+AdminPermissionService::requirePermission('financeiro');
 
 $error = '';
 
@@ -13,14 +14,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
-        RecurringService::cancel(
-            (int)($_POST['idRecorrencia'] ?? 0)
-        );
+        $action = (string)($_POST['acao'] ?? 'cancelar');
+        $id = (int)($_POST['idRecorrencia'] ?? 0);
 
-        Support::flash(
-            'success',
-            'Recorrência cancelada.'
-        );
+        if ($action === 'cancelar') {
+            RecurringService::cancel($id);
+
+            Support::flash(
+                'success',
+                'Recorrência cancelada.'
+            );
+        } elseif ($action === 'enviar_recuperacao') {
+            RecurringService::sendRecoveryEmail(
+                $id,
+                true
+            );
+
+            Support::flash(
+                'success',
+                'E-mail de recuperação enviado ao contribuinte.'
+            );
+        } else {
+            throw new RuntimeException('Ação inválida.');
+        }
 
         Support::redirect(
             '/admin/recorrencias/'
@@ -73,8 +89,7 @@ require dirname(__DIR__) . '/_header.php';
     <h2>Contribuições mensais</h2>
 
     <p>
-        As recorrências de cartão são administradas pelo
-        Asaas. Cada cobrança mensal recebida é vinculada
+        Cartão pelo Asaas e Pix Automático pelo Sicredi. Cada cobrança mensal recebida é vinculada
         automaticamente ao histórico do Checkout pelo webhook.
     </p>
 </div>
@@ -124,6 +139,7 @@ require dirname(__DIR__) . '/_header.php';
                 </td>
 
                 <td>
+                    <small><?= Support::e($item['provedor']) ?></small>
                     <span class="badge <?= $item['status'] === 'Ativa'
                         ? 'paid'
                         : 'muted' ?>">
@@ -157,33 +173,91 @@ require dirname(__DIR__) . '/_header.php';
                 </td>
 
                 <td>
-                    <?php if ($item['status'] === 'Ativa'): ?>
-                        <form
-                            method="post"
-                            onsubmit="return confirm('Cancelar esta recorrência?');"
-                        >
-                            <input
-                                type="hidden"
-                                name="_csrf"
-                                value="<?= Support::csrf() ?>"
+                    <div class="actions compact">
+                        <?php if ($item['status'] === 'Aguardando' && $item['provedor'] === 'Sicredi'): ?>
+                            <a class="btn small" href="<?= Support::e(APP_URL.'/recorrencia/'.$item['tokenPublico']) ?>">Ver autorização</a>
+                        <?php endif; ?>
+                        <?php if (in_array($item['status'], ['Ativa','Aguardando'], true)): ?>
+                            <form
+                                method="post"
+                                onsubmit="return confirm('Cancelar esta recorrência?');"
                             >
+                                <input
+                                    type="hidden"
+                                    name="_csrf"
+                                    value="<?= Support::csrf() ?>"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="acao"
+                                    value="cancelar"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="idRecorrencia"
+                                    value="<?= (int)$item['idRecorrencia'] ?>"
+                                >
+                                <button
+                                    class="btn small"
+                                    type="submit"
+                                >
+                                    Cancelar
+                                </button>
+                            </form>
+                        <?php endif; ?>
 
-                            <input
-                                type="hidden"
-                                name="idRecorrencia"
-                                value="<?= (int)$item['idRecorrencia'] ?>"
-                            >
+                        <?php if (
+                            in_array(
+                                (string)$item['status'],
+                                ['Atencao','Erro'],
+                                true
+                            )
+                        ): ?>
+                            <form method="post">
+                                <input
+                                    type="hidden"
+                                    name="_csrf"
+                                    value="<?= Support::csrf() ?>"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="acao"
+                                    value="enviar_recuperacao"
+                                >
+                                <input
+                                    type="hidden"
+                                    name="idRecorrencia"
+                                    value="<?= (int)$item['idRecorrencia'] ?>"
+                                >
+                                <button
+                                    class="btn small primary"
+                                    type="submit"
+                                >
+                                    Enviar recuperação
+                                </button>
+                            </form>
 
-                            <button
+                            <a
                                 class="btn small"
-                                type="submit"
+                                target="_blank"
+                                href="<?= APP_URL ?>/recorrencia/<?= rawurlencode(
+                                    (string)$item['tokenPublico']
+                                ) ?>"
                             >
-                                Cancelar
-                            </button>
-                        </form>
-                    <?php else: ?>
-                        —
-                    <?php endif; ?>
+                                Abrir
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if (
+                            !in_array(
+                                (string)$item['status'],
+                                ['Ativa','Aguardando','Atencao','Erro'],
+                                true
+                            )
+                        ): ?>
+                            —
+                        <?php endif; ?>
+                    </div>
                 </td>
             </tr>
         <?php endforeach; ?>

@@ -16,6 +16,7 @@ final class AdminMenu
         ['Financeiro', 'wallet', [
             ['Pagamentos', 'card', 'pagamentos/', 'financeiro'],
             ['Conciliação', 'checklist', 'financeiro/conciliacao.php', 'financeiro'],
+            ['Conta Sicredi', 'bank', 'financeiro/sicredi.php', 'financeiro'],
             ['Recorrentes', 'repeat', 'recorrencias/', 'financeiro'],
         ]],
         ['Exportações', 'download', [
@@ -26,6 +27,7 @@ final class AdminMenu
             ['Relatório Resumido', 'bars', 'contabil/?visao=resumido', 'contabil'],
         ]],
         ['Provedores', 'layers', [
+            ['Formas de pagamento', 'sliders', 'configuracoes/pagamentos.php', 'configuracoes'],
             ['Asaas', 'bank', 'configuracoes/asaas.php', 'configuracoes'],
             ['PagBank', 'card', 'configuracoes/pagbank.php', 'configuracoes'],
             ['Sicredi', 'bank', 'configuracoes/sicredi.php', 'configuracoes'],

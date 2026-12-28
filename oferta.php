@@ -59,18 +59,85 @@ $temBoleto = $boletoDisponivel
 
 $boletoExigeEndereco =
     $temBoleto
-    && $boletoProvider === 'PagBank';
+    && in_array($boletoProvider, ['PagBank','Sicredi'], true);
 
+$temAuto = SicrediPix::available($offer);
+if ($temBoleto && $boletoProvider === 'Sicredi') {
+    $_SESSION['sicredi_boleto'][(int)$offer['idOferta']] = bin2hex(random_bytes(20));
+}
+if ($temAuto) {
+    $_SESSION['sicredi_pix'][(int)$offer['idOferta']] = bin2hex(random_bytes(20));
+    $primeiroPix = SicrediPix::first();
+}
 $temFormaDisponivel =
-    $temPix || $temCartao || $temBoleto;
+    $temPix || $temCartao || $temBoleto || $temAuto;
 
 $formaInicial = $temPix
     ? 'PIX'
-    : ($temCartao ? 'Cartao' : ($temBoleto ? 'Boleto' : ''));
+    : ($temCartao ? 'Cartao' : ($temBoleto ? 'Boleto' : ($temAuto ? 'PixAutomatico' : '')));
 
 $source = MarketingService::sanitizeSource(
     $_GET['origem'] ?? null
 );
+
+if (class_exists(FunnelService::class)) {
+    FunnelService::track(
+        'Oferta',
+        (int)$offer['idOferta'],
+        'Visualizacao',
+        $source
+    );
+}
+
+$prefill = class_exists(DuplicatePaymentService::class)
+    ? DuplicatePaymentService::prefill('Oferta', (int)$offer['idOferta'])
+    : [];
+
+$prefillValue = isset($prefill['valor'])
+    ? round((float)$prefill['valor'], 2)
+    : null;
+
+if ($prefillValue !== null && $prefillValue < $min) {
+    $prefillValue = null;
+}
+$prefillFixed = false;
+
+if ($prefillValue !== null) {
+    foreach ($values as $configuredValue) {
+        if (
+            abs(
+                (float)$configuredValue['valor']
+                - $prefillValue
+            ) < 0.005
+        ) {
+            $prefillFixed = true;
+            break;
+        }
+    }
+}
+
+if (!$prefillFixed && empty($offer['permitir_valor_livre'])) {
+    $prefillValue = null;
+}
+$prefillMethod = (string)(
+    $prefill['formaPagamento']
+    ?? ''
+);
+
+if (
+    ($prefillMethod === 'PIX' && $temPix)
+    || ($prefillMethod === 'PixAutomatico' && $temAuto)
+    || ($prefillMethod === 'Cartao' && $temCartao)
+    || ($prefillMethod === 'Boleto' && $temBoleto)
+) {
+    $formaInicial = $prefillMethod;
+}
+
+$checkoutWarning = (string)(
+    $_SESSION['_checkout_warning']
+    ?? ''
+);
+unset($_SESSION['_checkout_warning']);
 
 $raised = OfertaRepository::amountRaised(
     (int)$offer['idOferta']
@@ -195,6 +262,12 @@ if (!empty($offer['data_inicio'])) {
             <div class="alert error"><?= Support::e($checkoutError) ?></div>
         <?php endif; ?>
 
+        <?php if ($checkoutWarning): ?>
+            <div class="alert warning">
+                <?= Support::e($checkoutWarning) ?>
+            </div>
+        <?php endif; ?>
+
         <h2>Escolha o valor da oferta</h2>
 
         <p class="form-note" id="offerMinimumNote">
@@ -209,14 +282,24 @@ if (!empty($offer['data_inicio'])) {
                         type="radio"
                         name="valor_escolhido"
                         value="<?= number_format((float)$value['valor'], 2, '.', '') ?>"
-                        <?= $i === 0 ? 'checked' : '' ?>
+                        <?= (
+                            $prefillFixed
+                                ? abs(
+                                    (float)$value['valor']
+                                    - (float)$prefillValue
+                                ) < 0.005
+                                : (
+                                    $prefillValue === null
+                                    && $i === 0
+                                )
+                        ) ? 'checked' : '' ?>
                     >
                     <span><?= Support::money((float)$value['valor']) ?></span>
                 </label>
             <?php endforeach; ?>
         </div>
-
         <?php endif; ?>
+
         <?php if (!empty($offer['permitir_valor_livre'])): ?>
             <label>
                 <?= $values ? 'Ou digite outro valor' : 'Digite o valor da oferta' ?>
@@ -229,6 +312,19 @@ if (!empty($offer['data_inicio'])) {
                     <?= !$values ? 'required' : '' ?>
                     inputmode="decimal"
                     placeholder="Mínimo <?= Support::money($min) ?>"
+                    value="<?= (
+                        $prefillValue !== null
+                        && !$prefillFixed
+                    )
+                        ? Support::e(
+                            number_format(
+                                $prefillValue,
+                                2,
+                                ',',
+                                ''
+                            )
+                        )
+                        : '' ?>"
                 >
             </label>
             <small id="offerAmountError" role="status" style="color:var(--brand)" hidden></small>
@@ -239,7 +335,12 @@ if (!empty($offer['data_inicio'])) {
         <div class="grid2">
             <label>
                 Nome completo*
-                <input name="nome" autocomplete="name" required>
+                <input
+                    name="nome"
+                    autocomplete="name"
+                    value="<?= Support::e($prefill['nome'] ?? '') ?>"
+                    required
+                >
             </label>
 
             <label>
@@ -249,18 +350,31 @@ if (!empty($offer['data_inicio'])) {
                     inputmode="numeric"
                     autocomplete="off"
                     maxlength="14"
+                    value="<?= Support::e($prefill['cpf'] ?? '') ?>"
                     required
                 >
             </label>
 
             <label>
                 E-mail*
-                <input type="email" name="email" autocomplete="email" required>
+                <input
+                    type="email"
+                    name="email"
+                    autocomplete="email"
+                    value="<?= Support::e($prefill['email'] ?? '') ?>"
+                    required
+                >
             </label>
 
             <label>
                 Telefone*
-                <input name="telefone" inputmode="tel" autocomplete="tel" required>
+                <input
+                    name="telefone"
+                    inputmode="tel"
+                    autocomplete="tel"
+                    value="<?= Support::e($prefill['telefone'] ?? '') ?>"
+                    required
+                >
             </label>
         </div>
 
@@ -270,6 +384,9 @@ if (!empty($offer['data_inicio'])) {
                     type="checkbox"
                     name="anonimo"
                     value="1"
+                    <?= !empty($prefill['anonimo'])
+                        ? 'checked'
+                        : '' ?>
                 >
                 <span>
                     <strong>Contribuição anônima</strong>
@@ -283,6 +400,9 @@ if (!empty($offer['data_inicio'])) {
 
         <h2>Escolha a forma de pagamento</h2>
 
+        <?php if ($temBoleto && $boletoProvider === 'Sicredi'): ?>
+            <input type="hidden" name="pedido_boleto" value="<?= Support::e($_SESSION['sicredi_boleto'][(int)$offer['idOferta']]) ?>">
+        <?php endif; ?>
         <div class="payment-methods">
             <?php if ($temPix): ?>
                 <label>
@@ -307,6 +427,13 @@ if (!empty($offer['data_inicio'])) {
                 </div>
             <?php endif; ?>
 
+            <?php if ($temAuto): ?>
+                <label>
+                    <input type="radio" name="formaPagamento" value="PixAutomatico"
+                        <?= $formaInicial === 'PixAutomatico' ? 'checked' : '' ?>>
+                    <span><?= PortalLayout::icon('pix') ?> <b>Pix Automático</b></span>
+                </label>
+            <?php endif; ?>
             <?php if ($temCartao): ?>
                 <label>
                     <input
@@ -327,7 +454,7 @@ if (!empty($offer['data_inicio'])) {
                         value="Boleto"
                         <?= $formaInicial === 'Boleto' ? 'checked' : '' ?>
                     >
-                    <span><?= PortalLayout::icon('boleto') ?> <b>Boleto</b></span>
+                    <span><?= PortalLayout::icon('boleto') ?> <b><?= $boletoProvider === 'Sicredi' ? 'Boleto + Pix' : 'Boleto' ?></b></span>
                 </label>
             <?php elseif (!empty($offer['boleto_ativo'])): ?>
                 <div class="payment-method-disabled">
@@ -348,6 +475,27 @@ if (!empty($offer['data_inicio'])) {
         <?php if (!$temFormaDisponivel): ?>
             <div class="alert error">
                 Nenhuma forma de pagamento está disponível para esta oferta neste momento.
+            </div>
+        <?php endif; ?>
+
+        <?php if ($temAuto): ?>
+            <div id="pixAutoInfo" class="payment-info hidden">
+                <div>
+                    <strong>Oferta mensal de <span id="pixAutoValor"></span></strong>
+                    <p>Autorize no aplicativo do seu banco. Hoje não haverá débito. O primeiro vencimento previsto é
+                        <b><?= date('d/m/Y', strtotime($primeiroPix)) ?></b>.
+                        Autorizações tardias podem passar para o mês seguinte.
+                        <?php if (!empty($offer['data_fim'])): ?>
+                            As cobranças vão até <?= date('d/m/Y', strtotime($offer['data_fim'])) ?>.
+                        <?php endif; ?>
+                        Você pode cancelar pelo banco ou em Minha conta.</p>
+                    <input type="hidden" name="primeiro_pix" value="<?= $primeiroPix ?>">
+                    <input type="hidden" name="pedido_pix" value="<?= Support::e($_SESSION['sicredi_pix'][(int)$offer['idOferta']]) ?>">
+                    <label class="privacy-consent-option">
+                        <input type="checkbox" id="pixAutoConsent" name="autorizar_pix" value="1" disabled>
+                        <span>Quero contribuir todo mês com o valor selecionado pelo Pix Automático.</span>
+                    </label>
+                </div>
             </div>
         <?php endif; ?>
 
@@ -381,15 +529,15 @@ if (!empty($offer['data_inicio'])) {
             </div>
         </div>
 
-<?php if ($boletoProvider === 'PagBank'): ?>
+<?php if (in_array($boletoProvider, ['PagBank','Sicredi'], true)): ?>
     <div
         id="pagbankBoletoAddress"
         class="pagbank-boleto-address hidden"
     >
-        <h3>Endereço para o Boleto PagBank</h3>
+        <h3>Endereço para o boleto <?= Support::e($boletoProvider) ?></h3>
 
         <p class="section-help">
-            O PagBank exige o endereço completo do pagador para
+            Informe o endereço completo do pagador para
             emitir o boleto.
         </p>
 
@@ -612,7 +760,7 @@ if (!empty($offer['data_inicio'])) {
                         </small>
                     </span>
                 </label>
-            <?php elseif (!empty($offer['recorrencia_ativa'])): ?>
+            <?php elseif (!empty($offer['recorrencia_ativa']) && !$temAuto): ?>
                 <div class="payment-info recurring-unavailable-note">
                     A contribuição mensal está configurada para esta
                     Oferta, mas exige que o Cartão de Crédito esteja
@@ -657,7 +805,18 @@ if (!empty($offer['data_inicio'])) {
             </label>
         <?php endif; ?>
 
-        <?php TransparencyNotice::render(); ?>
+        <?php $sicrediNotice=($temAuto || ($temBoleto && $boletoProvider==='Sicredi')) && TransparencyNotice::isVisible()
+            ? SicrediSettings::receiverNotice() : ''; ?>
+        <?php if ($sicrediNotice!==''): ?>
+            <div id="defaultNotice"><?php TransparencyNotice::render(); ?></div>
+            <section id="sicrediNotice" class="transparency-box hidden">
+                <div class="transparency-content"><h3>Transparência sobre os pagamentos</h3>
+                    <p><?= Support::e($sicrediNotice) ?></p>
+                </div>
+            </section>
+        <?php else: ?>
+            <?php TransparencyNotice::render(); ?>
+        <?php endif; ?>
 
         <div class="checkout-primary-actions">
             <button
@@ -665,7 +824,7 @@ if (!empty($offer['data_inicio'])) {
             type="submit"
             <?= !$temFormaDisponivel ? 'disabled' : '' ?>
             >
-                Pagar agora <?= PortalLayout::icon('arrow') ?>
+                <span id="offerSubmitLabel">Pagar agora</span> <?= PortalLayout::icon('arrow') ?>
             </button>
 
         </div>
@@ -766,7 +925,7 @@ if (!empty($offer['data_inicio'])) {
         <div class="total" aria-live="polite" aria-atomic="true">
             <strong>Total</strong>
             <span id="summaryTotal">
-                <?= Support::money((float)($values[0]['valor'] ?? 0)) ?>
+                <?= Support::money($prefillValue ?? (float)($values[0]['valor'] ?? 0)) ?>
             </span>
         </div>
 
@@ -820,10 +979,10 @@ window.checkoutPagBankEnvironment =
 
 <?php if ($cartaoProvider === 'PagBank' && $temCartao): ?>
     <script src="https://assets.pagseguro.com.br/checkout-sdk-js/rc/dist/browser/pagseguro.min.js"></script>
-    <script src="<?= APP_URL ?>/assets/js/pagbank-card.js?v=2.1.5"></script>
+    <script src="<?= APP_URL ?>/assets/js/pagbank-card.js?v=2.2.0"></script>
 <?php endif; ?>
 
-<script src="<?= APP_URL ?>/assets/js/checkout.js?v=2.2.6"></script>
+<script src="<?= APP_URL ?>/assets/js/checkout.js?v=2.4.0"></script>
 
 <?php PortalLayout::footer(); ?>
 </body>

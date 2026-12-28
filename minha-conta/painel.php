@@ -51,6 +51,23 @@ $payments = DonorPortalService::payments();
 $recurrences =
     DonorPortalService::recurrences();
 
+$statementYears = Database::connection()->prepare(
+    "SELECT DISTINCT YEAR(
+        COALESCE(dataPagamento,criadoEm)
+     ) AS ano
+     FROM pagamentos
+     WHERE idDoador=:d
+       AND status IN ('Pago','ParcialmenteEstornado')
+     ORDER BY ano DESC"
+);
+$statementYears->execute([
+    ':d' => (int)$donor['idDoador'],
+]);
+$statementYears = array_map(
+    'intval',
+    $statementYears->fetchAll(PDO::FETCH_COLUMN)
+);
+
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -129,6 +146,12 @@ $recurrences =
                             </small>
                         </div>
 
+                        <?php if (($recurrence['provedor'] ?? '') === 'Sicredi'): ?>
+                            <small>Pix Automático · Sicredi</small>
+                            <?php if ($recurrence['status'] === 'Aguardando'): ?>
+                                <a class="btn small" href="<?= Support::e(APP_URL.'/recorrencia/'.$recurrence['tokenPublico']) ?>">Ver autorização</a>
+                            <?php endif; ?>
+                        <?php endif; ?>
                         <span class="badge <?= $recurrence['status'] === 'Ativa'
                             ? 'paid'
                             : 'muted' ?>">
@@ -138,8 +161,28 @@ $recurrences =
                         </span>
 
                         <?php if (
-                            $recurrence['status']
-                            === 'Ativa'
+                            in_array(
+                                (string)$recurrence['status'],
+                                ['Atencao','Erro'],
+                                true
+                            )
+                        ): ?>
+                            <a
+                                class="btn small primary"
+                                href="<?= APP_URL ?>/recorrencia/<?= rawurlencode(
+                                    (string)$recurrence['tokenPublico']
+                                ) ?>"
+                            >
+                                Regularizar
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if (
+                            in_array(
+                                (string)$recurrence['status'],
+                                ['Ativa','Aguardando','Atencao','Erro'],
+                                true
+                            )
                         ): ?>
                             <form
                                 method="post"
@@ -177,6 +220,32 @@ $recurrences =
         <?php else: ?>
             <p>
                 Você não possui contribuições mensais.
+            </p>
+        <?php endif; ?>
+    </section>
+
+    <section class="panel">
+        <h2>Declaração anual</h2>
+
+        <p>
+            Gere um PDF com suas contribuições confirmadas
+            em cada ano.
+        </p>
+
+        <?php if ($statementYears && is_file(__DIR__.'/declaracao-anual.php')): ?>
+            <div class="actions">
+                <?php foreach ($statementYears as $statementYear): ?>
+                    <a
+                        class="btn"
+                        href="<?= APP_URL ?>/minha-conta/declaracao-anual.php?ano=<?= $statementYear ?>"
+                    >
+                        PDF <?= $statementYear ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <p class="form-note">
+                Ainda não há pagamentos confirmados para gerar declaração.
             </p>
         <?php endif; ?>
     </section>

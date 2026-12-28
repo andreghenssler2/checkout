@@ -160,7 +160,7 @@ function paymentMethodLabel(string $method): string
                 <strong>Transparência sobre o recebimento</strong>
                 <p>
                     <?= Support::e(
-                        TransparencyNotice::receiptText()
+                        ($receipt['provedor'] === 'Sicredi' ? SicrediSettings::receiverNotice() : '') ?: TransparencyNotice::receiptText()
                     ) ?>
                 </p>
             </div>

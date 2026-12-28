@@ -3,6 +3,7 @@
 require_once dirname(__DIR__, 2) . '/bootstrap.php';
 
 Auth::require();
+AdminPermissionService::requirePermission('configuracoes');
 
 $pageTitle = 'Provedores de pagamento';
 $error = '';
@@ -61,7 +62,7 @@ require dirname(__DIR__) . '/_header.php';
     <h2>Provedor por forma de pagamento</h2>
 
     <p>
-        PIX, Cartão de Crédito e Boleto podem usar Asaas ou PagBank.
+        Escolha o provedor de cada forma de pagamento. O Sicredi fica disponível para boleto após a ativação.
         Para Cartão PagBank, prepare primeiro a chave pública em Admin > PagBank.
     </p>
 
@@ -159,14 +160,11 @@ require dirname(__DIR__) . '/_header.php';
             </a>
         </article>
 
-        <article class="gateway-card planned">
-            <span class="badge muted">Preparado</span>
+        <article class="gateway-card ready">
+            <span class="badge muted"><?= SicrediSettings::enabled('boleto') ? 'Disponível' : 'Desativado' ?></span>
             <h3>Sicredi</h3>
-            <p>
-                A estrutura Multi-Gateway está pronta para receber
-                um adapter Sicredi quando as APIs da conta estiverem
-                definidas.
-            </p>
+            <p>Ative o boleto híbrido para selecioná-lo acima. O Pix Automático das ofertas mensais tem configuração própria e mantém o provedor do Pix avulso.</p>
+            <a class="btn" href="<?= Support::e(APP_URL) ?>/admin/configuracoes/sicredi.php">Configurar Sicredi</a>
         </article>
     </div>
 </div>

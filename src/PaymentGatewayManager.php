@@ -7,6 +7,11 @@ final class PaymentGatewayManager
     public static function implemented(): array
     {
         return [
+            'Sicredi' => [
+                'label' => 'Sicredi · Boleto híbrido',
+                'class' => SicrediPaymentGateway::class,
+                'methods' => ['Boleto'],
+            ],
             'Asaas' => [
                 'label' => 'Asaas',
                 'class' => AsaasPaymentGateway::class,
@@ -22,14 +27,7 @@ final class PaymentGatewayManager
 
     public static function roadmap(): array
     {
-        return [
-            'Sicredi' => [
-                'label' => 'Sicredi',
-                'methods' => [],
-                'note' =>
-                    'Estrutura preparada. Os métodos dependem das APIs liberadas para a conta Sicredi.',
-            ],
-        ];
+        return [];
     }
 
     public static function forMethod(
@@ -79,6 +77,7 @@ final class PaymentGatewayManager
 
         if (
             !isset($providers[$provider])
+            || ($provider === 'Sicredi' && !SicrediSettings::enabled('boleto'))
             || !in_array($method, $providers[$provider]['methods'], true)
         ) {
             throw new RuntimeException(
@@ -95,6 +94,7 @@ final class PaymentGatewayManager
         $result = [];
 
         foreach (self::implemented() as $key => $item) {
+            if ($key === 'Sicredi' && !SicrediSettings::enabled('boleto')) continue;
             if (in_array($method, $item['methods'], true)) {
                 $result[$key] = $item['label'];
             }
@@ -109,6 +109,7 @@ final class PaymentGatewayManager
             $provider = PaymentGatewaySettings::providerFor($method);
 
             return match ($provider) {
+                'Sicredi' => $method === 'Boleto' && SicrediSettings::enabled('boleto'),
                 'Asaas' =>
                     AsaasSettings::enabled()
                     && trim(AsaasSettings::apiKey()) !== '',

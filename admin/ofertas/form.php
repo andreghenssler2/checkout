@@ -627,11 +627,9 @@ require dirname(__DIR__) . '/_header.php';
     </div>
 
     <div class="alert muted">
-        <strong>Recorrência mensal:</strong>
-        atualmente utiliza o Cartão de Crédito pelo Asaas.
-        Se o Cartão estiver configurado no PagBank, o checkout
-        continuará aceitando cartão avulso, mas não oferecerá
-        a opção mensal.
+        <strong>Recorrência mensal</strong>
+        <p>Habilite a recorrência e o Pix nesta oferta para usar o Pix Automático quando o Sicredi estiver ativo.
+        Para contribuições mensais com cartão, selecione o Asaas como provedor de cartão.</p>
     </div>
 
     <div class="alert muted boleto-admin-note">

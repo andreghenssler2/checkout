@@ -6,9 +6,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $id = (int)($_POST['idOferta'] ?? 0);
+if (class_exists(PublicationService::class)) PublicationService::syncDue();
 $offer = OfertaRepository::find($id);
 
-if (!$offer || empty($offer['ativo'])) {
+if (
+    !$offer
+    || empty($offer['ativo'])
+    || ($offer['status_publicacao'] ?? 'Publicado') !== 'Publicado'
+) {
     die('Oferta indisponível.');
 }
 
@@ -89,13 +94,85 @@ try {
         $vencimentoBoleto = BoletoOfertaService::validarGeracao($offer);
     }
 
-    if (!in_array($method, ['PIX', 'Cartao', 'Boleto'], true)) {
+    if (!in_array($method, ['PIX', 'Cartao', 'Boleto', 'PixAutomatico'], true)) {
         throw new RuntimeException('Forma de pagamento inválida.');
     }
 
     $source = MarketingService::sanitizeSource(
         $_POST['origem'] ?? null
     );
+
+    if (class_exists(FunnelService::class)) {
+        FunnelService::track(
+            'Oferta',
+            $id,
+            'CheckoutIniciado',
+            $source
+        );
+    }
+
+    if ($method !== 'PixAutomatico' && class_exists(DuplicatePaymentService::class)) {
+        $recentDuplicate =
+            DuplicatePaymentService::recentOffer(
+                $id,
+                $cpf,
+                $value
+            );
+
+        if (
+            $recentDuplicate
+            && !DuplicatePaymentService::consumeOverride(
+                'Oferta',
+                $id,
+                $cpf,
+                $value
+            )
+        ) {
+            DuplicatePaymentService::allowNext(
+                'Oferta',
+                $id,
+                $cpf,
+                $value,
+                [
+                    'nome' => $nome,
+                    'cpf' => $cpf,
+                    'email' => $email,
+                    'telefone' => $telefone,
+                    'origem' => $source,
+                    'valor' => $value,
+                    'formaPagamento' => $method,
+                    'anonimo' => !empty($_POST['anonimo']),
+                ]
+            );
+
+            $_SESSION['_checkout_warning'] =
+                'Já existe uma cobrança recente de '
+                . Support::money($value)
+                . ' para esta Oferta, criada em '
+                . date(
+                    'd/m/Y H:i',
+                    strtotime(
+                        (string)$recentDuplicate['criadoEm']
+                    )
+                )
+                . '. Se realmente deseja criar outra cobrança, '
+                . 'confira os dados e clique em Pagar novamente.';
+
+            Support::redirect(
+                '/oferta/'
+                . rawurlencode(
+                    (string)$offer['slug']
+                )
+                . '?duplicado=1'
+                . (
+                    $source
+                        ? '&origem='
+                            . rawurlencode($source)
+                        : ''
+                )
+            );
+        }
+    }
 
     $anonymous =
         !empty($offer['permitir_anonimo'])
@@ -151,8 +228,32 @@ try {
         'telefone' => $telefone,
     ]);
 
+    if ($method === 'PixAutomatico') {
+        if (!SicrediPix::available($offer) || ($_POST['autorizar_pix'] ?? '') !== '1'
+            || ($_POST['primeiro_pix'] ?? '') !== SicrediPix::first()
+            || empty($_SESSION['sicredi_pix'][$id])
+            || !hash_equals($_SESSION['sicredi_pix'][$id], (string)($_POST['pedido_pix'] ?? ''))) {
+            throw new RuntimeException('Atualize a página e confirme a data e a autorização do Pix Automático.');
+        }
+        unset($_SESSION['sicredi_pix'][$id]);
+        try {
+            $token = SicrediPix::create($offer, $donor, $value, $privacyAccepted, $anonymous);
+        } catch (Throwable) {
+            throw new RuntimeException('Solicitação não confirmada. Consulte a secretaria antes de repetir.');
+        }
+        Support::redirect('/recorrencia/' . $token);
+    }
+
     $gateway = PaymentGatewayManager::forMethod($method);
     $gateway->assertReady($method);
+
+    if ($method === 'Boleto' && $gateway->key() === 'Sicredi') {
+        if (empty($_SESSION['sicredi_boleto'][$id])
+            || !hash_equals($_SESSION['sicredi_boleto'][$id], (string)($_POST['pedido_boleto'] ?? ''))) {
+            throw new RuntimeException('Pedido já utilizado ou expirado. Confira os seus pagamentos antes de repetir.');
+        }
+        unset($_SESSION['sicredi_boleto'][$id]);
+    }
 
     $payerPayload = [
         'nome' => $nome,
@@ -163,7 +264,7 @@ try {
 
     if (
         $method === 'Boleto'
-        && $gateway->key() === 'PagBank'
+        && in_array($gateway->key(), ['PagBank','Sicredi'], true)
     ) {
         $payerPayload['endereco'] = [
             'cep' => $_POST['pagbank_cep'] ?? '',
@@ -188,11 +289,13 @@ try {
         );
     }
 
-    DoadorGatewayRepository::set(
-        (int)$donor['idDoador'],
-        $gateway->key(),
-        $customerId
-    );
+    if ($gateway->key() !== 'Sicredi') {
+        DoadorGatewayRepository::set(
+            (int)$donor['idDoador'],
+            $gateway->key(),
+            $customerId
+        );
+    }
 
     if ($gateway->key() === 'Asaas') {
         DoadorRepository::setAsaas(
@@ -545,6 +648,10 @@ $paymentId = PagamentoRepository::create(
             );
         }
     } catch (Throwable $e) {
+        if ($gateway->key() === 'Sicredi') {
+            PagamentoRepository::warning($paymentId, 'Emissão pendente de confirmação. Verifique a referência no Sicredi.');
+            throw new RuntimeException('Emissão não confirmada. Consulte a secretaria antes de tentar novamente.');
+        }
         PagamentoRepository::fail(
             $paymentId,
             $e->getMessage()
@@ -553,7 +660,12 @@ $paymentId = PagamentoRepository::create(
         throw $e;
     }
 
-    NotificationService::paymentCreated($paymentId);
+    try {
+        NotificationService::paymentCreated($paymentId);
+    } catch (Throwable $e) {
+        if ($gateway->key() !== 'Sicredi') throw $e;
+        SicrediLedger::issue('bol',$paymentId,'Boleto emitido. Confira o envio da notificação.');
+    }
 
     Support::redirect('/pagamento/' . $code);
 } catch (Throwable $e) {
