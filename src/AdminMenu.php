@@ -28,6 +28,7 @@ final class AdminMenu
         ['Provedores', 'layers', [
             ['Asaas', 'bank', 'configuracoes/asaas.php', 'configuracoes'],
             ['PagBank', 'card', 'configuracoes/pagbank.php', 'configuracoes'],
+            ['Sicredi', 'bank', 'configuracoes/sicredi.php', 'configuracoes'],
         ]],
         ['Segurança', 'shield', [
             ['Segurança', 'lock', 'seguranca/', 'administradores'],
