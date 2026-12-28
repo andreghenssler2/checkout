@@ -275,13 +275,12 @@ public static function whatsappMessage(): string
         <?php
     }
 
-    public static function save(
+    public static function saveGeneral(
         string $title,
         string $description,
         string $transparencyType,
         ?string $favicon = null,
-        bool $changeFavicon = false,
-        array $advanced = []
+        bool $changeFavicon = false
     ): void {
         $title = trim($title);
         $description = trim($description);
@@ -326,94 +325,74 @@ public static function whatsappMessage(): string
             );
         }
 
-        $privacyVersion = trim(
-            (string)(
-                $advanced['politica_versao']
-                ?? self::privacyVersion()
-            )
-        );
-
-        if ($privacyVersion === '') {
-            $privacyVersion = '1.0';
-        }
-
-        $privacyPolicy = (string)(
-            $advanced['politica_privacidade']
-            ?? self::privacyPolicy()
-        );
-
-        $whatsappNumber = preg_replace(
-            '/\D+/',
-            '',
-            (string)(
-                $advanced['whatsapp_numero']
-                ?? self::whatsappNumber()
-            )
-        ) ?? '';
-
-        $whatsappMessage = trim(
-            (string)(
-                $advanced['whatsapp_mensagem']
-                ?? self::whatsappMessage()
-            )
-        );
-
-        $sql = 'UPDATE configuracoes_site
-                SET titulo=:t,
-                    descricao=:d,
-                    transparencia_tipo=:tr,
-                    politica_privacidade=:pp,
-                    politica_versao=:pv,
-                    exigir_aceite_privacidade=:pa,
-                    whatsapp_ativo=:wa,
-                    whatsapp_numero=:wn,
-                    whatsapp_mensagem=:wm';
-
-        $params = [
-            ':t' => $title,
-            ':d' => $description,
-            ':tr' => $transparencyType,
-            ':pp' => $privacyPolicy,
-            ':pv' => mb_substr($privacyVersion, 0, 30),
-            ':pa' => !empty(
-                $advanced['exigir_aceite_privacidade']
-            ) ? 1 : 0,
-            ':wa' => !empty(
-                $advanced['whatsapp_ativo']
-            ) ? 1 : 0,
-            ':wn' => $whatsappNumber !== ''
-                ? mb_substr($whatsappNumber, 0, 25)
-                : null,
-            ':wm' => $whatsappMessage !== ''
-                ? mb_substr($whatsappMessage, 0, 600)
-                : null,
-        ];
-
-        if (array_key_exists('valor_minimo_ofertas', $advanced)) {
-            if (Auth::currentProfile() !== 'Administrador') {
-                throw new RuntimeException('Somente o administrador pode alterar o valor mínimo das ofertas.');
-            }
-            $minimum = OfferAmount::parse($advanced['valor_minimo_ofertas']);
-            self::ensureOfferMinimumColumn();
-            $sql .= ', valor_minimo_ofertas=:mo';
-            $params[':mo'] = number_format($minimum, 2, '.', '');
-        }
-
+        $fields = 'titulo=:t, descricao=:d, transparencia_tipo=:tr';
+        $values = [':t' => $title, ':d' => $description, ':tr' => $transparencyType];
         if ($changeFavicon) {
-            $sql .= ', favicon=:f';
-            $params[':f'] = $favicon;
+            $fields .= ', favicon=:f';
+            $values[':f'] = $favicon;
         }
+        self::updateSection($fields, $values);
+    }
 
-        $sql .= ' WHERE idConfiguracao=1';
+    public static function saveOfferMinimum(mixed $amount): float
+    {
+        if (Auth::currentProfile() !== 'Administrador') {
+            throw new RuntimeException('Somente o administrador pode alterar o valor mínimo das ofertas.');
+        }
+        $minimum = OfferAmount::parse($amount);
+        self::ensureOfferMinimumColumn();
+        self::updateSection('valor_minimo_ofertas=:minimum', [
+            ':minimum' => number_format($minimum, 2, '.', ''),
+        ]);
+        return $minimum;
+    }
 
-        $stmt = Database::connection()->prepare($sql);
+    public static function savePrivacyPolicy(string $version, string $text, bool $requireConsent): void
+    {
+        $version = trim($version);
+        if ($version === '' || mb_strlen($version) > 30) {
+            throw new InvalidArgumentException('Informe uma versão com até 30 caracteres.');
+        }
+        if (trim($text) === '') {
+            throw new InvalidArgumentException('Informe o texto da Política de Privacidade.');
+        }
+        self::updateSection(
+            'politica_versao=:version, politica_privacidade=:policy, exigir_aceite_privacidade=:consent',
+            [':version' => $version, ':policy' => $text, ':consent' => (int)$requireConsent]
+        );
+    }
+
+    public static function saveWhatsApp(bool $enabled, string $number, string $message): void
+    {
+        $digits = preg_replace('/\D+/', '', $number) ?? '';
+        $message = trim($message);
+        if ((trim($number) !== '' && $digits === '') || strlen($digits) > 25) {
+            throw new InvalidArgumentException('Confira o número do WhatsApp, incluindo o código do país e o DDD.');
+        }
+        if (mb_strlen($message) > 600) {
+            throw new InvalidArgumentException('A mensagem pode ter no máximo 600 caracteres.');
+        }
+        self::updateSection(
+            'whatsapp_ativo=:enabled, whatsapp_numero=:phone, whatsapp_mensagem=:message',
+            [
+                ':enabled' => (int)$enabled,
+                ':phone' => $digits !== '' ? $digits : null,
+                ':message' => $message !== '' ? $message : null,
+            ]
+        );
+    }
+
+    // Cada chamada informa somente as colunas fixas da própria seção. Não há
+    // leitura e regravação dos valores que pertencem aos outros formulários.
+    private static function updateSection(string $fields, array $params): void
+    {
+        $db = Database::connection();
+        $stmt = $db->prepare('UPDATE configuracoes_site SET ' . $fields . ' WHERE idConfiguracao=1');
         $stmt->execute($params);
         self::$cache = null;
-        if (isset($minimum) && $stmt->rowCount() === 0
-            && self::configuredOfferMinimum() !== $minimum) {
-            throw new RuntimeException(
-                'O valor mínimo não foi gravado. Confira o registro principal das configurações do site.'
-            );
+        if ($stmt->rowCount() === 0
+            && !$db->query('SELECT 1 FROM configuracoes_site WHERE idConfiguracao=1')->fetchColumn()) {
+            throw new RuntimeException('O registro principal das configurações do site não foi encontrado.');
         }
     }
 

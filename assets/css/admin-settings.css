@@ -1,0 +1,125 @@
+/* Configurações do checkout e privacidade */
+.sc-page {
+    max-width: 1040px;
+    margin: 8px auto 0;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 20px;
+    color: #1c2636;
+    font-size: 14px;
+    line-height: 1.5;
+    --sc-gap: clamp(18px,2.3vw,30px);
+    --sc-line: #e3e7ed;
+    --sc-dim: #57657a;
+}
+.sc-page > .alert {margin:0; overflow-wrap:anywhere}
+.sc-card {
+    min-width: 0;
+    border: 1px solid var(--sc-line);
+    border-radius: 12px;
+    background:#fff;
+    box-shadow:0 2px 4px #18243804;
+}
+.sc-heading,.sc-save,.sc-search {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+}
+.sc-heading {
+    padding: 21px var(--sc-gap) 0;
+    justify-content:space-between;
+}
+.sc-heading > div {min-width:0}
+.sc-heading:last-child {padding-bottom:21px}
+.sc-heading h2, .sc-results h2 {font-size:19px; line-height:1.32; font-weight:680; letter-spacing:-.32px; margin:0}
+.sc-heading p {margin:5px 0 0; color:var(--sc-dim); font-size:14px; overflow-wrap:anywhere}
+.sc-heading p strong {color:var(--am-ink)}
+.sc-page .btn {
+    border:1px solid #d4dbe5;
+    padding:10px 15px;
+    min-height:41px;
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    color:#344156;
+    background:#fff;
+    border-radius:8px;
+    line-height:1.35;
+}
+.sc-page .btn .am-icon {width:17px;height:17px}
+.sc-page .btn:hover {background:#f6f8fa; border-color:#aebac8}
+.sc-page .btn.primary {background:var(--am-red, #ae103d); color:white; border-color:transparent}
+.sc-page .btn.primary:hover {background:#900c32}
+.sc-form,.sc-search {padding:20px var(--sc-gap) 24px; min-width:0}
+.sc-form {display:flex; flex-direction:column; align-items:stretch}
+.sc-form label {font-size:14px; font-weight:620; color:#253147; margin:0; min-width:0}
+.sc-form > :is(label, .site-favicon-preview):not(:first-of-type),
+.sc-form > .site-favicon-preview + label {margin-top:20px}
+.sc-page :is(input:not([type="checkbox"]),textarea,select) {
+    max-width:100%;
+    min-width:0;
+    background:#fff;
+    color:#1c2636;
+    border:1px solid #c8d0dc;
+    border-radius:7px;
+    font-family:inherit;
+    font-size:15px;
+    font-weight:400;
+    line-height:1.5;
+    padding:10px 13px;
+    margin:6px 0 0;
+}
+.sc-page :is(input,textarea,select,button,a):focus-visible {
+    outline:2px solid #af1748;
+    outline-offset:2px;
+}
+.sc-page textarea {display:block; resize:vertical}
+.sc-page input[type=file]::file-selector-button {
+    cursor:pointer; border:none; padding:6px 11px; background:#edf0f4; color:#233149; border-radius:5px; margin-right:10px;
+}
+.sc-form input[name="politica_versao"] {display:block; width:175px}
+.sc-form input[name="whatsapp_numero"] {display:block; max-width:320px}
+.sc-page .sc-form :is(small, .form-note) {display:block; color:var(--sc-dim); font-size:13px; line-height:1.55; font-weight:400; margin:6px 0 0}
+.sc-form code {color:#8f143a; font-size:12px; overflow-wrap:anywhere}
+.sc-form label.sc-check {display:flex; align-items:flex-start; gap:11px; font-weight:500; line-height:1.5; cursor:pointer}
+.sc-check input,.sc-page .site-remove-favicon input {
+    flex:none;
+    width:18px;
+    height:18px;
+    accent-color:var(--am-red, #ae103d);
+    margin:1px 0;
+    cursor:pointer;
+}
+.sc-form .site-transparency-help {margin:11px 0 0; color:var(--sc-dim); border:1px solid var(--sc-line); background:#f8fafc}
+.sc-form .site-transparency-help strong {color:var(--am-ink)}
+.sc-save {
+    margin-top:23px;
+    padding-top:18px;
+    border-top:1px solid var(--sc-line);
+    justify-content:flex-end;
+}
+.sc-page .sc-search input {flex:1 1 220px; margin:0}
+.sc-results {overflow-x:auto; padding:4px var(--sc-gap) 24px}
+.sc-results h2 {font-size:16px; margin-bottom:8px}
+.sc-results table {min-width:690px; font-size:14px}
+.sc-results :is(td,th) {vertical-align:middle; border-color:var(--sc-line)}
+.sc-results th {font-size:13px; background:#f7f8fb; color:var(--sc-dim)}
+.sc-results td:first-child {max-width:270px; overflow-wrap:anywhere}
+.sc-results .btn {white-space:nowrap; font-size:13px; padding:8px 10px; min-height:37px}
+.sc-page .alert.warning {background:#fff7df; color:#715413; overflow-wrap:anywhere}
+.sc-page .alert.warning ul {padding-left:20px; margin-bottom:4px}
+.sc-page [hidden]{display:none!important}
+@media(max-width:680px) {
+    .sc-page {margin-top:0;gap:15px}
+    .sc-card {border-radius:10px}
+    .sc-heading {padding-top:18px}
+    .sc-heading h2 {font-size:18px}
+    .sc-heading p{font-size:13px}
+    .sc-form,.sc-search {padding-block:16px 18px}
+    .sc-page :is(input:not([type="checkbox"]),textarea,select){font-size:16px}
+    .sc-save button {width:100%}
+    .sc-page .sc-search input {flex-basis:100%}
+    .sc-search button {flex:1 0 auto}
+    .sc-form textarea[name="politica_privacidade"] {min-height:260px}
+}

@@ -34,8 +34,10 @@ final class AdminMenu
             ['Auditoria', 'history', 'auditoria/', 'administradores'],
         ]],
         ['Configurações', 'settings', [
-            ['Site', 'globe', 'configuracoes/site.php', 'site'],
-            ['Privacidade e LGPD', 'shield', 'privacidade/', 'privacidade'],
+            ['Informações gerais', 'globe', 'configuracoes/site.php', 'site'],
+            ['Ofertas', 'sliders', 'configuracoes/ofertas.php', 'site'],
+            ['Privacidade e LGPD', 'shield', 'privacidade/', 'painel_privacidade'],
+            ['WhatsApp após pagamento', 'chat', 'configuracoes/whatsapp.php', 'site'],
             ['Google Analytics', 'chart', 'configuracoes/analytics.php', 'configuracoes'],
             ['E-mail', 'mail', 'configuracoes/email.php', 'email'],
             ['Modelo de E-mail', 'template', 'emails/modelos.php', 'email'],
@@ -48,6 +50,8 @@ final class AdminMenu
 
     // Desenhos vetoriais locais, sem fontes ou scripts externos.
     private const ICONS = [
+        'sliders' => 'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm5 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+        'chat' => 'M21.5 11.7a9.4 9.4 0 0 1-13.7 8.4l-5.3 1.4 1.4-5.2A9.4 9.4 0 1 1 21.5 11.7ZM8 8c.8-.8 1.4-.8 1.9 0l.9 1.7-1 1.2q1.3 2.4 3.7 3.4l1.2-1 1.8 1q.8.5 0 1.5C14 18.5 5.3 11 8 8Z',
         'church' => 'M12 2v7m-3-4h6M4 21V14l8-6 8 6v7H4Zm6 0v-4a2 2 0 0 1 4 0v4M2 15l10-7 10 7',
         'grid' => 'M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z',
         'giving' => 'M12.4 11 8.7 7.5a2.7 2.7 0 0 1 3.7-4 2.7 2.7 0 0 1 3.8 4L12.4 11ZM2 13h4v7H2zM6 14h6.1a1.6 1.6 0 1 1 0 3.2H9.6M13.4 16.8l5.8-3.1a1.75 1.75 0 0 1 1.9 2.9l-7 4.1a4 4 0 0 1-3 .3L6 19',

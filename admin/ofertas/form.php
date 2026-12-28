@@ -410,11 +410,11 @@ require dirname(__DIR__) . '/_header.php';
             >
             <small>
                 <?php if (Auth::currentProfile() === 'Administrador'): ?>
-                    <a href="<?= APP_URL ?>/admin/configuracoes/site.php#ofertas">
-                        Alterar nas configurações do site
+                    <a href="<?= APP_URL ?>/admin/configuracoes/ofertas.php">
+                        Alterar nas configurações de ofertas
                     </a>
                 <?php else: ?>
-                    Definido pelo administrador nas configurações do site.
+                    Definido pelo administrador nas configurações de ofertas.
                 <?php endif; ?>
             </small>
         </label>

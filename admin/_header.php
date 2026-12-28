@@ -25,6 +25,9 @@ $pageTitle = $pageTitle ?? 'Administrador';
         href="<?= APP_URL ?>/assets/css/app.css?v=2.2.5"
     >
     <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/admin-menu.css?v=2.2.7">
+    <?php if (!empty($siteSettingsScreen)): ?>
+        <link rel="stylesheet" href="<?= APP_URL ?>/assets/css/admin-settings.css?v=2.2.8">
+    <?php endif; ?>
 </head>
 
 <body class="admin-body">

@@ -37,6 +37,11 @@ final class AdminPermissionService
             return true;
         }
 
+        // O acesso à página não inclui automaticamente a consulta aos dados pessoais.
+        if ($permission === 'painel_privacidade') {
+            return self::can('site', $profile) || self::can('privacidade', $profile);
+        }
+
         $map = [
             'Financeiro' => [
                 'dashboard',
@@ -119,12 +124,11 @@ final class AdminPermissionService
             return 'email';
         }
 
-        if (
-            str_contains(
-                $path,
-                '/admin/configuracoes/site'
-            )
-        ) {
+        if (preg_match('~/admin/privacidade(?:/(?:index[.]php)?)?$~D', $path)) {
+            return 'painel_privacidade';
+        }
+
+        if (preg_match('~/admin/configuracoes/(?:site|ofertas|whatsapp)(?:[.]php)?$~D', $path)) {
             return 'site';
         }
 
@@ -132,6 +136,10 @@ final class AdminPermissionService
             str_contains(
                 $path,
                 '/admin/configuracoes/'
+            )
+            || str_contains(
+                $path,
+                '/admin/sistema/'
             )
         ) {
             return 'configuracoes';
